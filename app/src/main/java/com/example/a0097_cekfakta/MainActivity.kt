@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
+import com.example.a0097_cekfakta.navigation.AppNavGraph
 import com.example.a0097_cekfakta.ui.theme._0097_CekFaktaTheme
 
 class MainActivity : ComponentActivity() {
@@ -19,11 +20,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         setContent {
             _0097_CekFaktaTheme {
-                Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
-                    Greeting(
-                        name = "Android",
-                        modifier = Modifier.padding(innerPadding)
-                    )
+                AppNavGraph()
                 }
             }
         }
