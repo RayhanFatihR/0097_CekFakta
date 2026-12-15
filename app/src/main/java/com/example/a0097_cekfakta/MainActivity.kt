@@ -21,7 +21,6 @@ class MainActivity : ComponentActivity() {
         setContent {
             _0097_CekFaktaTheme {
                 AppNavGraph()
-                }
             }
         }
     }
