@@ -18,6 +18,8 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.a0097_cekfakta.screens.LoginScreen
+import com.example.a0097_cekfakta.screens.RegisterScreen
 
 @Composable
 fun AppNavGraph(
