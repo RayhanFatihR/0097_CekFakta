@@ -31,21 +31,25 @@ fun AppNavGraph(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(AppRoute.Login.route) {
-                PlaceholderScreen(
-                    title = "Login Screen — CekFakta",
-                    buttonText = "Ke Register",
-                    onClick = { navController.navigate(AppRoute.Register.route) }
+                LoginScreen(
+                    onLoginSuccess = { role ->
+                        navController.navigate(AppRoute.Home.route) {
+                            popUpTo(AppRoute.Login.route) { inclusive = true }
+                        }
+                    },
+                    onNavigateToRegister = {
+                        navController.navigate(AppRoute.Register.route)
+                    }
                 )
             }
 
             composable(AppRoute.Register.route) {
-                PlaceholderScreen(
-                    title = "Register Screen — CekFakta",
-                    buttonText = "Ke Home",
-                    onClick = {
-                        navController.navigate(AppRoute.Home.route) {
-                            popUpTo(AppRoute.Login.route) { inclusive = true }
-                        }
+                RegisterScreen(
+                    onRegisterSuccess = {
+                        navController.popBackStack()
+                    },
+                    onNavigateBack = {
+                        navController.popBackStack()
                     }
                 )
             }
