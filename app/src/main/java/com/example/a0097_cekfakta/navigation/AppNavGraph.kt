@@ -20,6 +20,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.a0097_cekfakta.screens.LoginScreen
 import com.example.a0097_cekfakta.screens.RegisterScreen
+import com.example.a0097_cekfakta.screens.HomeScreen
 
 @Composable
 fun AppNavGraph(
@@ -57,10 +58,27 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Home.route) {
-                PlaceholderScreen(
-                    title = "Home / Dashboard — CekFakta",
-                    buttonText = "Buat Cek Fakta",
-                    onClick = { navController.navigate(AppRoute.CreateClaim.route) }
+                HomeScreen(
+                    onNavigateToCreateClaim = {
+                        navController.navigate(AppRoute.CreateClaim.route)
+                    },
+                    onNavigateToBookmark = {
+                        navController.navigate(AppRoute.Bookmark.route)
+                    },
+                    onNavigateToProfile = {
+                        navController.navigate(AppRoute.Profile.route)
+                    },
+                    onNavigateToManageCategory = {
+                        navController.navigate(AppRoute.ManageCategory.route)
+                    },
+                    onNavigateToManageUsers = {
+                        navController.navigate(AppRoute.ManageUsers.route)
+                    },
+                    onLogoutSuccess = {
+                        navController.navigate(AppRoute.Login.route) {
+                            popUpTo(AppRoute.Home.route) { inclusive = true }
+                        }
+                    }
                 )
             }
 
