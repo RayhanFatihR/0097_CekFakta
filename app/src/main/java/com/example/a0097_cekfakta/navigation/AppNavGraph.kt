@@ -21,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import com.example.a0097_cekfakta.screens.LoginScreen
 import com.example.a0097_cekfakta.screens.RegisterScreen
 import com.example.a0097_cekfakta.screens.HomeScreen
+import com.example.a0097_cekfakta.screens.CreateClaimScreen
 
 @Composable
 fun AppNavGraph(
@@ -83,10 +84,13 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.CreateClaim.route) {
-                PlaceholderScreen(
-                    title = "Form Cek Fakta Baru",
-                    buttonText = "Kembali ke Home",
-                    onClick = { navController.popBackStack() }
+                CreateClaimScreen(
+                    onNavigateBack = {
+                        navController.popBackStack()
+                    },
+                    onClaimSubmitted = {
+                        navController.popBackStack()
+                    }
                 )
             }
 
