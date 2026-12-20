@@ -95,9 +95,9 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Bookmark.route) {
-                PlaceholderScreen(title = "Bookmark Edukasi", buttonText = "Kembali") {
-                    navController.popBackStack()
-                }
+                BookmarkScreen(
+                    onNavigateBack = { navController.popBackStack() }
+                )
             }
 
             composable(AppRoute.Profile.route) {
