@@ -18,10 +18,12 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.a0097_cekfakta.screens.BookmarkScreen
 import com.example.a0097_cekfakta.screens.LoginScreen
 import com.example.a0097_cekfakta.screens.RegisterScreen
 import com.example.a0097_cekfakta.screens.HomeScreen
 import com.example.a0097_cekfakta.screens.CreateClaimScreen
+import com.example.a0097_cekfakta.screens.ProfileScreen
 
 @Composable
 fun AppNavGraph(
@@ -101,9 +103,14 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Profile.route) {
-                PlaceholderScreen(title = "Profil & Laporan Lokal", buttonText = "Kembali") {
-                    navController.popBackStack()
-                }
+                ProfileScreen(
+                    onNavigateBack = { navController.popBackStack() },
+                    onLogoutSuccess = {
+                        navController.navigate(AppRoute.Login.route) {
+                            popUpTo(AppRoute.Home.route) { inclusive = true }
+                        }
+                    }
+                )
             }
 
             composable(AppRoute.ManageCategory.route) {
