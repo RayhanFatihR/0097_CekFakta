@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.a0097_cekfakta.ui.screens.AuthViewModel
 
 @Composable
 fun RegisterScreen(
@@ -30,10 +31,10 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.successMessage) {
-        if (uiState.successMessage != null) {
+    LaunchedEffect(uiState.isAuthenticated) {
+        if (uiState.isAuthenticated) {
             onRegisterSuccess()
-            viewModel.resetAuthState()
+            viewModel.clearMessages()
         }
     }
 
