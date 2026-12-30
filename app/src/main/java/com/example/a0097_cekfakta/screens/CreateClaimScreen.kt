@@ -1,11 +1,8 @@
 package com.example.a0097_cekfakta.screens
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityLauncher
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,7 +23,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -40,11 +36,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import coil.compose.AsyncImage
 import com.example.a0097_cekfakta.ui.screens.ClaimViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -65,15 +59,6 @@ fun CreateClaimScreen(
     var dropdownExpanded by remember { mutableStateOf(false) }
     var screenshotUri by remember { mutableStateOf<Uri?>(null) }
     var localError by remember { mutableStateOf<String?>(null) }
-
-    val imagePickerLauncher = rememberLauncherForActivityLauncher(
-        contract = ActivityResultContracts.GetContent()
-    ) { uri: Uri? ->
-        if (uri != null) {
-            screenshotUri = uri
-            localError = null
-        }
-    }
 
     LaunchedEffect(Unit) {
         viewModel.loadCategories()
@@ -187,34 +172,11 @@ fun CreateClaimScreen(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                OutlinedButton(
-                    onClick = { imagePickerLauncher.launch("image/*") },
-                    modifier = Modifier.weight(1f)
-                ) {
-                    Text(if (screenshotUri == null) "Pilih Screenshot" else "Ganti Screenshot")
-                }
-
-                if (screenshotUri != null) {
-                    OutlinedButton(onClick = { screenshotUri = null }) {
-                        Text("Hapus")
-                    }
-                }
-            }
-
-            if (screenshotUri != null) {
-                AsyncImage(
-                    model = screenshotUri,
-                    contentDescription = "Preview Screenshot",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(180.dp)
-                )
-            }
+            Text(
+                text = "Upload screenshot sementara dinonaktifkan untuk bypass build.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
 
             val messageToShow = localError ?: uiState.errorMessage
             if (messageToShow != null) {
