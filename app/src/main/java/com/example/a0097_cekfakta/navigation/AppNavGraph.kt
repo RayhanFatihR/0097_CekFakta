@@ -11,25 +11,52 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.example.a0097_cekfakta.screens.BookmarkScreen
-import com.example.a0097_cekfakta.screens.LoginScreen
-import com.example.a0097_cekfakta.screens.RegisterScreen
-import com.example.a0097_cekfakta.screens.HomeScreen
 import com.example.a0097_cekfakta.screens.CreateClaimScreen
+import com.example.a0097_cekfakta.screens.HomeScreen
+import com.example.a0097_cekfakta.screens.LoginScreen
 import com.example.a0097_cekfakta.screens.ProfileScreen
+import com.example.a0097_cekfakta.screens.RegisterScreen
+import com.example.a0097_cekfakta.ui.screens.AuthViewModel
+import com.example.a0097_cekfakta.ui.screens.ClaimViewModel
 
 @Composable
 fun AppNavGraph(
     navController: NavHostController = rememberNavController(),
     startDestination: String = AppRoute.Login.route
 ) {
+    val context = LocalContext.current.applicationContext
+
+    val authFactory = remember(context) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return AuthViewModel(context) as T
+            }
+        }
+    }
+
+    val claimFactory = remember(context) {
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return ClaimViewModel(context) as T
+            }
+        }
+    }
+
     Scaffold { innerPadding ->
         NavHost(
             navController = navController,
@@ -37,8 +64,9 @@ fun AppNavGraph(
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(AppRoute.Login.route) {
+                val authViewModel: AuthViewModel = viewModel(factory = authFactory)
                 LoginScreen(
-                    onLoginSuccess = { role ->
+                    onLoginSuccess = { _ ->
                         navController.navigate(AppRoute.Home.route) {
                             popUpTo(AppRoute.Login.route) { inclusive = true }
                         }
@@ -50,6 +78,7 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Register.route) {
+                val authViewModel: AuthViewModel = viewModel(factory = authFactory)
                 RegisterScreen(
                     onRegisterSuccess = {
                         navController.popBackStack()
@@ -61,6 +90,8 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Home.route) {
+                val authViewModel: AuthViewModel = viewModel(factory = authFactory)
+                val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 HomeScreen(
                     onNavigateToCreateClaim = {
                         navController.navigate(AppRoute.CreateClaim.route)
@@ -86,6 +117,7 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.CreateClaim.route) {
+                val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 CreateClaimScreen(
                     onNavigateBack = {
                         navController.popBackStack()
@@ -97,12 +129,14 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Bookmark.route) {
+                val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 BookmarkScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
 
             composable(AppRoute.Profile.route) {
+                val authViewModel: AuthViewModel = viewModel(factory = authFactory)
                 ProfileScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onLogoutSuccess = {
