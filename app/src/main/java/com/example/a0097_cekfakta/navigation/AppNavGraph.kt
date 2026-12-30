@@ -66,9 +66,11 @@ fun AppNavGraph(
             composable(AppRoute.Login.route) {
                 val authViewModel: AuthViewModel = viewModel(factory = authFactory)
                 LoginScreen(
+                    viewModel = authViewModel,
                     onLoginSuccess = { _ ->
                         navController.navigate(AppRoute.Home.route) {
                             popUpTo(AppRoute.Login.route) { inclusive = true }
+                            launchSingleTop = true
                         }
                     },
                     onNavigateToRegister = {
@@ -80,8 +82,12 @@ fun AppNavGraph(
             composable(AppRoute.Register.route) {
                 val authViewModel: AuthViewModel = viewModel(factory = authFactory)
                 RegisterScreen(
+                    viewModel = authViewModel,
                     onRegisterSuccess = {
-                        navController.popBackStack()
+                        navController.navigate(AppRoute.Login.route) {
+                            popUpTo(AppRoute.Register.route) { inclusive = true }
+                            launchSingleTop = true
+                        }
                     },
                     onNavigateBack = {
                         navController.popBackStack()
@@ -90,8 +96,6 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Home.route) {
-                val authViewModel: AuthViewModel = viewModel(factory = authFactory)
-                val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 HomeScreen(
                     onNavigateToCreateClaim = {
                         navController.navigate(AppRoute.CreateClaim.route)
@@ -111,6 +115,7 @@ fun AppNavGraph(
                     onLogoutSuccess = {
                         navController.navigate(AppRoute.Login.route) {
                             popUpTo(AppRoute.Home.route) { inclusive = true }
+                            launchSingleTop = true
                         }
                     }
                 )
@@ -119,6 +124,7 @@ fun AppNavGraph(
             composable(AppRoute.CreateClaim.route) {
                 val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 CreateClaimScreen(
+                    viewModel = claimViewModel,
                     onNavigateBack = {
                         navController.popBackStack()
                     },
@@ -129,19 +135,18 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Bookmark.route) {
-                val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 BookmarkScreen(
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
 
             composable(AppRoute.Profile.route) {
-                val authViewModel: AuthViewModel = viewModel(factory = authFactory)
                 ProfileScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onLogoutSuccess = {
                         navController.navigate(AppRoute.Login.route) {
                             popUpTo(AppRoute.Home.route) { inclusive = true }
+                            launchSingleTop = true
                         }
                     }
                 )

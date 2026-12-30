@@ -4,40 +4,27 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.tooling.preview.Preview
+import com.example.a0097_cekfakta.data.local.TokenManager
 import com.example.a0097_cekfakta.navigation.AppNavGraph
+import com.example.a0097_cekfakta.navigation.AppRoute
 import com.example.a0097_cekfakta.ui.theme._0097_CekFaktaTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val tokenManager = TokenManager(applicationContext)
+        val startDestination = if (!tokenManager.getAccessToken().isNullOrBlank()) {
+            AppRoute.Home.route
+        } else {
+            AppRoute.Login.route
+        }
+
         setContent {
             _0097_CekFaktaTheme {
-                AppNavGraph()
+                AppNavGraph(startDestination = startDestination)
             }
         }
-    }
-}
-
-@Composable
-fun Greeting(name: String, modifier: Modifier = Modifier) {
-    Text(
-        text = "Hello $name!",
-        modifier = modifier
-    )
-}
-
-@Preview(showBackground = true)
-@Composable
-fun GreetingPreview() {
-    _0097_CekFaktaTheme {
-        Greeting("Android")
     }
 }
