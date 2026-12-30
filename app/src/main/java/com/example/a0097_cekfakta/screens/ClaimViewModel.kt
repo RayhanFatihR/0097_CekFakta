@@ -1,7 +1,6 @@
 package com.example.a0097_cekfakta.ui.screens
 
 import android.content.Context
-import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.a0097_cekfakta.data.local.TokenManager
@@ -9,14 +8,12 @@ import com.example.a0097_cekfakta.data.remote.ApiClient
 import com.example.a0097_cekfakta.data.remote.ApiService
 import com.example.a0097_cekfakta.data.remote.CategoryDto
 import com.example.a0097_cekfakta.data.remote.ClaimDto
+import com.example.a0097_cekfakta.data.remote.CreateClaimRequest
 import com.example.a0097_cekfakta.data.remote.UpdateClaimStatusRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import okhttp3.MediaType.Companion.toMediaTypeOrNull
-import okhttp3.MultipartBody
-import okhttp3.RequestBody.Companion.toRequestBody
 
 data class ClaimUiState(
     val isLoading: Boolean = false,
@@ -25,11 +22,9 @@ data class ClaimUiState(
     val claims: List<ClaimDto> = emptyList(),
     val myClaims: List<ClaimDto> = emptyList(),
     val selectedClaim: ClaimDto? = null,
-    val selectedStatus: String? = null,
-    val selectedCategoryId: Int? = null,
-    val searchQuery: String = "",
     val errorMessage: String? = null,
-    val successMessage: String? = null
+    val infoMessage: String? = null,
+    val submitSuccess: Boolean = false
 )
 
 class ClaimViewModel(
@@ -45,11 +40,12 @@ class ClaimViewModel(
     private val _uiState = MutableStateFlow(ClaimUiState())
     val uiState: StateFlow<ClaimUiState> = _uiState.asStateFlow()
 
-    val isAdmin: Boolean
-        get() = tokenManager.getRole().equals("ADMIN", ignoreCase = true)
-
     fun clearMessages() {
-        _uiState.value = _uiState.value.copy(errorMessage = null, successMessage = null)
+        _uiState.value = _uiState.value.copy(
+            errorMessage = null,
+            infoMessage = null,
+            submitSuccess = false
+        )
     }
 
     fun loadCategories() {
@@ -61,35 +57,29 @@ class ClaimViewModel(
                     _uiState.value = _uiState.value.copy(categories = body.data)
                 }
             } catch (_: Exception) {
-                // Abaikan error sementara agar daftar klaim tetap bisa tampil
             }
         }
     }
 
     fun loadClaims(
-        status: String? = _uiState.value.selectedStatus,
-        categoryId: Int? = _uiState.value.selectedCategoryId,
-        query: String = _uiState.value.searchQuery
+        status: String? = null,
+        categoryId: Int? = null,
+        query: String? = null
     ) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(
-                isLoading = true,
-                selectedStatus = status,
-                selectedCategoryId = categoryId,
-                searchQuery = query,
-                errorMessage = null
-            )
+            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             try {
                 val response = apiService.getClaims(
                     status = status?.takeIf { it.isNotBlank() },
                     categoryId = categoryId,
-                    query = query.trim().takeIf { it.isNotEmpty() }
+                    query = query?.trim()?.takeIf { it.isNotEmpty() }
                 )
                 val body = response.body()
                 if (response.isSuccessful && body?.data != null) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        claims = body.data
+                        claims = body.data,
+                        errorMessage = null
                     )
                 } else {
                     _uiState.value = _uiState.value.copy(
@@ -115,7 +105,8 @@ class ClaimViewModel(
                 if (response.isSuccessful && body?.data != null) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        myClaims = body.data
+                        myClaims = body.data,
+                        errorMessage = null
                     )
                 } else {
                     _uiState.value = _uiState.value.copy(
@@ -132,7 +123,7 @@ class ClaimViewModel(
         }
     }
 
-    fun loadClaimDetail(id: Int) {
+    fun loadClaimById(id: Int) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null)
             try {
@@ -141,12 +132,13 @@ class ClaimViewModel(
                 if (response.isSuccessful && body?.data != null) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        selectedClaim = body.data
+                        selectedClaim = body.data,
+                        errorMessage = null
                     )
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        errorMessage = body?.message ?: "Detail klaim tidak ditemukan (${response.code()})"
+                        errorMessage = body?.message ?: "Gagal memuat detail klaim (${response.code()})"
                     )
                 }
             } catch (e: Exception) {
@@ -159,92 +151,46 @@ class ClaimViewModel(
     }
 
     fun createClaim(
-        context: Context,
         title: String,
         claimText: String,
-        categoryId: Int,
+        categoryId: Int? = null,
         sourceUrl: String? = null,
-        screenshotUri: Uri? = null,
+        screenshot: String? = null,
         onSuccess: (() -> Unit)? = null
     ) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSubmitting = true, errorMessage = null, successMessage = null)
+            _uiState.value = _uiState.value.copy(
+                isSubmitting = true,
+                errorMessage = null,
+                infoMessage = null,
+                submitSuccess = false
+            )
             try {
-                val textMediaType = "text/plain".toMediaTypeOrNull()
-                val titlePart = title.trim().toRequestBody(textMediaType)
-                val claimTextPart = claimText.trim().toRequestBody(textMediaType)
-                val categoryIdPart = categoryId.toString().toRequestBody(textMediaType)
-                val sourceUrlPart = sourceUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRequestBody(textMediaType)
-
-                val screenshotPart = screenshotUri?.let { uri ->
-                    buildScreenshotPart(context, uri)
-                }
-
                 val response = apiService.createClaim(
-                    title = titlePart,
-                    claimText = claimTextPart,
-                    categoryId = categoryIdPart,
-                    sourceUrl = sourceUrlPart,
-                    screenshot = screenshotPart
+                    CreateClaimRequest(
+                        title = title.trim(),
+                        claimText = claimText.trim(),
+                        categoryId = categoryId,
+                        sourceUrl = sourceUrl?.trim()?.takeIf { it.isNotEmpty() },
+                        screenshot = screenshot
+                    )
                 )
                 val body = response.body()
-
                 if (response.isSuccessful && body?.data != null) {
+                    val created = body.data
                     _uiState.value = _uiState.value.copy(
                         isSubmitting = false,
-                        successMessage = body.message ?: "Klaim berhasil diajukan"
+                        claims = listOf(created) + _uiState.value.claims,
+                        myClaims = listOf(created) + _uiState.value.myClaims,
+                        selectedClaim = created,
+                        infoMessage = body.message ?: "Klaim berhasil dikirim",
+                        submitSuccess = true
                     )
-                    loadClaims()
-                    loadMyClaims()
                     onSuccess?.invoke()
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isSubmitting = false,
                         errorMessage = body?.message ?: "Gagal mengirim klaim (${response.code()})"
-                    )
-                }
-            } catch (e: Exception) {
-                _uiState.value = _uiState.value.copy(
-                    isSubmitting = false,
-                    errorMessage = e.localizedMessage ?: "Gagal mengunggah klaim"
-                )
-            }
-        }
-    }
-
-    fun updateClaimStatus(
-        id: Int,
-        status: String,
-        verdict: String? = null,
-        confidenceScore: Double? = null,
-        explanation: String? = null,
-        references: List<String>? = null
-    ) {
-        viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isSubmitting = true, errorMessage = null, successMessage = null)
-            try {
-                val response = apiService.updateClaimStatus(
-                    id = id,
-                    request = UpdateClaimStatusRequest(
-                        status = status,
-                        verdict = verdict,
-                        confidenceScore = confidenceScore,
-                        explanation = explanation,
-                        references = references
-                    )
-                )
-                val body = response.body()
-                if (response.isSuccessful && body?.data != null) {
-                    _uiState.value = _uiState.value.copy(
-                        isSubmitting = false,
-                        selectedClaim = body.data,
-                        successMessage = body.message ?: "Status klaim diperbarui"
-                    )
-                    loadClaims()
-                } else {
-                    _uiState.value = _uiState.value.copy(
-                        isSubmitting = false,
-                        errorMessage = body?.message ?: "Gagal update status (${response.code()})"
                     )
                 }
             } catch (e: Exception) {
@@ -256,20 +202,58 @@ class ClaimViewModel(
         }
     }
 
-    private fun buildScreenshotPart(context: Context, uri: Uri): MultipartBody.Part? {
-        val contentResolver = context.contentResolver
-        val mimeType = contentResolver.getType(uri) ?: "image/jpeg"
-        val bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() } ?: return null
-        val extension = when {
-            mimeType.contains("png") -> "png"
-            mimeType.contains("webp") -> "webp"
-            else -> "jpg"
+    fun updateClaimStatus(
+        claimId: Int,
+        status: String,
+        verdict: String? = null,
+        confidenceScore: Double? = null,
+        explanation: String? = null,
+        references: List<String>? = null,
+        notes: String? = null,
+        onSuccess: (() -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isSubmitting = true,
+                errorMessage = null,
+                infoMessage = null
+            )
+            try {
+                val response = apiService.updateClaimStatus(
+                    id = claimId,
+                    request = UpdateClaimStatusRequest(
+                        status = status,
+                        verdict = verdict,
+                        confidenceScore = confidenceScore,
+                        explanation = explanation,
+                        references = references,
+                        notes = notes
+                    )
+                )
+                val body = response.body()
+                if (response.isSuccessful && body?.data != null) {
+                    val updated = body.data
+                    _uiState.value = _uiState.value.copy(
+                        isSubmitting = false,
+                        claims = _uiState.value.claims.map { if (it.id == claimId) updated else it },
+                        myClaims = _uiState.value.myClaims.map { if (it.id == claimId) updated else it },
+                        selectedClaim = if (_uiState.value.selectedClaim?.id == claimId) updated else _uiState.value.selectedClaim,
+                        infoMessage = body.message ?: "Status klaim diperbarui",
+                        submitSuccess = true
+                    )
+                    onSuccess?.invoke()
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isSubmitting = false,
+                        errorMessage = body?.message ?: "Gagal memperbarui status (${response.code()})"
+                    )
+                }
+            } catch (e: Exception) {
+                _uiState.value = _uiState.value.copy(
+                    isSubmitting = false,
+                    errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
+                )
+            }
         }
-        val requestBody = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
-        return MultipartBody.Part.createFormData(
-            name = "screenshot",
-            filename = "claim_${System.currentTimeMillis()}.$extension",
-            body = requestBody
-        )
     }
 }
