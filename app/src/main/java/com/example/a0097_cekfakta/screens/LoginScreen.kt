@@ -26,16 +26,19 @@ fun LoginScreen(
     viewModel: AuthViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnLoginSuccess by rememberUpdatedState(onLoginSuccess)
 
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var navigated by remember { mutableStateOf(false) }
 
     LaunchedEffect(uiState.isAuthenticated) {
-        if (uiState.isAuthenticated) {
+        if (uiState.isAuthenticated && !navigated) {
+            navigated = true
             val role = uiState.currentUser?.role.orEmpty()
-            viewModel.clearMessages()
-            onLoginSuccess(role)
+            viewModel.consumeAuthNavigation()
+            currentOnLoginSuccess(role)
         }
     }
 
@@ -125,7 +128,10 @@ fun LoginScreen(
         Spacer(modifier = Modifier.height(20.dp))
 
         Button(
-            onClick = { viewModel.login(email.trim(), password) },
+            onClick = {
+                navigated = false
+                viewModel.login(email.trim(), password)
+            },
             enabled = !uiState.isLoading,
             modifier = Modifier
                 .fillMaxWidth()

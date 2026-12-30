@@ -72,6 +72,12 @@ class AuthViewModel(
                         errorMessage = null,
                         infoMessage = null
                     )
+                } else if (response.isSuccessful) {
+                    _uiState.value = _uiState.value.copy(
+                        isLoading = false,
+                        isAuthenticated = false,
+                        errorMessage = "Login sukses tetapi token tidak ditemukan di response server (cek format JSON/DTO)"
+                    )
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,

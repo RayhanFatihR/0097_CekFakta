@@ -16,23 +16,23 @@ interface ApiService {
 
     // Auth
     @POST("api/auth/register")
-    suspend fun register(@Body request: RegisterRequest): Response<ApiResponse<AuthDataDto>>
+    suspend fun register(@Body request: RegisterRequest): Response<AuthResponseDto>
 
     @POST("api/auth/login")
-    suspend fun login(@Body request: LoginRequest): Response<ApiResponse<AuthDataDto>>
+    suspend fun login(@Body request: LoginRequest): Response<AuthResponseDto>
 
     @POST("api/auth/refresh")
-    suspend fun refreshToken(@Body request: RefreshTokenRequest): Response<ApiResponse<AuthDataDto>>
+    suspend fun refreshToken(@Body request: RefreshTokenRequest): Response<AuthResponseDto>
 
     @GET("api/auth/me")
-    suspend fun getMe(): Response<ApiResponse<UserDto>>
+    suspend fun getMe(): Response<UserResponseDto>
 
     // Categories
     @GET("api/categories")
-    suspend fun getCategories(): Response<ApiResponse<List<CategoryDto>>>
+    suspend fun getCategories(): Response<CategoriesResponseDto>
 
     @POST("api/categories")
-    suspend fun createCategory(@Body request: CreateCategoryRequest): Response<ApiResponse<CategoryDto>>
+    suspend fun createCategory(@Body request: CreateCategoryRequest): Response<CategoryResponseDto>
 
     // Claims
     @GET("api/claims")
@@ -40,13 +40,13 @@ interface ApiService {
         @Query("status") status: String? = null,
         @Query("categoryId") categoryId: Int? = null,
         @Query("q") query: String? = null
-    ): Response<ApiResponse<List<ClaimDto>>>
+    ): Response<ClaimsResponseDto>
 
     @GET("api/claims/mine")
-    suspend fun getMyClaims(): Response<ApiResponse<List<ClaimDto>>>
+    suspend fun getMyClaims(): Response<ClaimsResponseDto>
 
     @GET("api/claims/{id}")
-    suspend fun getClaimById(@Path("id") id: Int): Response<ApiResponse<ClaimDto>>
+    suspend fun getClaimById(@Path("id") id: Int): Response<ClaimResponseDto>
 
     @Multipart
     @POST("api/claims")
@@ -56,11 +56,11 @@ interface ApiService {
         @Part("categoryId") categoryId: RequestBody,
         @Part("sourceUrl") sourceUrl: RequestBody? = null,
         @Part screenshot: MultipartBody.Part? = null
-    ): Response<ApiResponse<ClaimDto>>
+    ): Response<ClaimResponseDto>
 
     @PATCH("api/claims/{id}/status")
     suspend fun updateClaimStatus(
         @Path("id") id: Int,
         @Body request: UpdateClaimStatusRequest
-    ): Response<ApiResponse<ClaimDto>>
+    ): Response<ClaimResponseDto>
 }
