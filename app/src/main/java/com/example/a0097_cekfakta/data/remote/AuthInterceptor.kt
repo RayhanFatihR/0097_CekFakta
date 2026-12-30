@@ -1,7 +1,6 @@
 package com.example.a0097_cekfakta.data.remote
 
 import com.example.a0097_cekfakta.data.local.TokenManager
-import kotlinx.coroutines.runBlocking
 import okhttp3.Interceptor
 import okhttp3.Response
 
@@ -13,15 +12,18 @@ class AuthInterceptor(
         val originalRequest = chain.request()
         val path = originalRequest.url.encodedPath
 
-        // Endpoint auth tidak perlu dipaksa pakai Bearer token lama
-        if (path.endsWith("/login") || path.endsWith("/register") || path.endsWith("/refresh")) {
+        val isAuthEndpoint = path.endsWith("/api/auth/login") ||
+                path.endsWith("/api/auth/register") ||
+                path.endsWith("/api/auth/refresh")
+
+        if (isAuthEndpoint) {
             return chain.proceed(originalRequest)
         }
 
-        val token = runBlocking { tokenManager.getAccessToken() }
-        val request = if (!token.isNullOrBlank() && !token.startsWith("dummy_")) {
+        val token = tokenManager.getAccessToken()
+        val request = if (!token.isNullOrBlank()) {
             originalRequest.newBuilder()
-                .addHeader("Authorization", "Bearer $token")
+                .header("Authorization", "Bearer $token")
                 .build()
         } else {
             originalRequest
