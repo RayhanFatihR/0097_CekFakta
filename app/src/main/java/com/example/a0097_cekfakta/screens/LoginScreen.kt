@@ -17,6 +17,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.a0097_cekfakta.ui.screens.AuthViewModel
 
 @Composable
 fun LoginScreen(
@@ -32,8 +33,8 @@ fun LoginScreen(
 
     LaunchedEffect(uiState.isAuthenticated) {
         if (uiState.isAuthenticated) {
-            onLoginSuccess(uiState.userRole)
-            viewModel.resetAuthState()
+            onLoginSuccess(uiState.currentUser?.role.orEmpty())
+            viewModel.clearMessages()
         }
     }
 
