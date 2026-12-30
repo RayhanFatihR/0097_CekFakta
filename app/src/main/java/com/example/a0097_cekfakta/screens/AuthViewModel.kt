@@ -46,7 +46,7 @@ class AuthViewModel(
         _uiState.value = _uiState.value.copy(errorMessage = null, infoMessage = null)
     }
 
-    fun login(email: String, password: String) {
+    fun login(email: String, password: String, onSuccess: (String) -> Unit = {}) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isLoading = true,
@@ -54,24 +54,29 @@ class AuthViewModel(
                 infoMessage = null
             )
             try {
-                val response = apiService.login(LoginRequest(email = email.trim(), password = password))
+                val response = apiService.login(
+                    LoginRequest(email = email.trim(), password = password)
+                )
                 val body = response.body()
-                val authData = body?.data
+                val accessToken = body?.resolvedAccessToken()
+                val refreshToken = body?.resolvedRefreshToken()
+                val user = body?.resolvedUser()
 
-                if (response.isSuccessful && !authData?.accessToken.isNullOrBlank()) {
+                if (response.isSuccessful && !accessToken.isNullOrBlank()) {
                     tokenManager.saveTokens(
-                        accessToken = authData.accessToken,
-                        refreshToken = authData.refreshToken
+                        accessToken = accessToken,
+                        refreshToken = refreshToken
                     )
-                    tokenManager.saveRole(authData.user?.role)
+                    tokenManager.saveRole(user?.role)
 
                     _uiState.value = AuthUiState(
                         isLoading = false,
                         isAuthenticated = true,
-                        currentUser = authData.user,
+                        currentUser = user,
                         errorMessage = null,
                         infoMessage = null
                     )
+                    onSuccess(user?.role.orEmpty())
                 } else if (response.isSuccessful) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -95,7 +100,7 @@ class AuthViewModel(
         }
     }
 
-    fun register(name: String, email: String, password: String) {
+    fun register(name: String, email: String, password: String, onSuccess: (() -> Unit)? = null) {
         viewModelScope.launch {
             _uiState.value = _uiState.value.copy(
                 isLoading = true,
@@ -111,22 +116,25 @@ class AuthViewModel(
                     )
                 )
                 val body = response.body()
-                val authData = body?.data
+                val accessToken = body?.resolvedAccessToken()
+                val refreshToken = body?.resolvedRefreshToken()
+                val user = body?.resolvedUser()
 
                 if (response.isSuccessful) {
-                    if (!authData?.accessToken.isNullOrBlank()) {
+                    if (!accessToken.isNullOrBlank()) {
                         tokenManager.saveTokens(
-                            accessToken = authData.accessToken,
-                            refreshToken = authData.refreshToken
+                            accessToken = accessToken,
+                            refreshToken = refreshToken
                         )
-                        tokenManager.saveRole(authData.user?.role)
+                        tokenManager.saveRole(user?.role)
                     }
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        isAuthenticated = !authData?.accessToken.isNullOrBlank(),
-                        currentUser = authData?.user,
+                        isAuthenticated = !accessToken.isNullOrBlank(),
+                        currentUser = user,
                         infoMessage = body?.message ?: "Registrasi berhasil, silakan login"
                     )
+                    onSuccess?.invoke()
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -172,16 +180,20 @@ class AuthViewModel(
         viewModelScope.launch {
             try {
                 val response = apiService.refreshToken(RefreshTokenRequest(refreshToken))
-                val authData = response.body()?.data
-                if (response.isSuccessful && !authData?.accessToken.isNullOrBlank()) {
+                val body = response.body()
+                val accessToken = body?.resolvedAccessToken()
+                val newRefreshToken = body?.resolvedRefreshToken() ?: refreshToken
+                val user = body?.resolvedUser() ?: _uiState.value.currentUser
+
+                if (response.isSuccessful && !accessToken.isNullOrBlank()) {
                     tokenManager.saveTokens(
-                        accessToken = authData.accessToken,
-                        refreshToken = authData.refreshToken ?: refreshToken
+                        accessToken = accessToken,
+                        refreshToken = newRefreshToken
                     )
-                    tokenManager.saveRole(authData.user?.role ?: tokenManager.getRole())
+                    tokenManager.saveRole(user?.role ?: tokenManager.getRole())
                     _uiState.value = _uiState.value.copy(
                         isAuthenticated = true,
-                        currentUser = authData.user ?: _uiState.value.currentUser
+                        currentUser = user
                     )
                     onResult?.invoke(true)
                 } else {

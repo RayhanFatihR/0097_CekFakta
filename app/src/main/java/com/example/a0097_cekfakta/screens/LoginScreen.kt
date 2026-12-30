@@ -31,16 +31,7 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
-    var navigated by remember { mutableStateOf(false) }
-
-    LaunchedEffect(uiState.isAuthenticated) {
-        if (uiState.isAuthenticated && !navigated) {
-            navigated = true
-            val role = uiState.currentUser?.role.orEmpty()
-            viewModel.consumeAuthNavigation()
-            currentOnLoginSuccess(role)
-        }
-    }
+    var hasNavigated by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -129,8 +120,14 @@ fun LoginScreen(
 
         Button(
             onClick = {
-                navigated = false
-                viewModel.login(email.trim(), password)
+                hasNavigated = false
+                viewModel.login(email.trim(), password) { role ->
+                    if (!hasNavigated) {
+                        hasNavigated = true
+                        viewModel.consumeAuthNavigation()
+                        currentOnLoginSuccess(role)
+                    }
+                }
             },
             enabled = !uiState.isLoading,
             modifier = Modifier

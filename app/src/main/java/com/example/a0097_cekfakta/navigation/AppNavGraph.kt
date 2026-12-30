@@ -37,23 +37,30 @@ fun AppNavGraph(
     navController: NavHostController = rememberNavController(),
     startDestination: String = AppRoute.Login.route
 ) {
-    val context = LocalContext.current.applicationContext
+    val appContext = LocalContext.current.applicationContext
 
-    val authFactory = remember(context) {
+    val authFactory = remember(appContext) {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return AuthViewModel(context) as T
+                return AuthViewModel(appContext) as T
             }
         }
     }
 
-    val claimFactory = remember(context) {
+    val claimFactory = remember(appContext) {
         object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return ClaimViewModel(context) as T
+                return ClaimViewModel(appContext) as T
             }
+        }
+    }
+
+    fun navigateToLoginAndClearStack() {
+        navController.navigate(AppRoute.Login.route) {
+            popUpTo(0) { inclusive = true }
+            launchSingleTop = true
         }
     }
 
@@ -74,7 +81,9 @@ fun AppNavGraph(
                         }
                     },
                     onNavigateToRegister = {
-                        navController.navigate(AppRoute.Register.route)
+                        navController.navigate(AppRoute.Register.route) {
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
@@ -98,26 +107,31 @@ fun AppNavGraph(
             composable(AppRoute.Home.route) {
                 HomeScreen(
                     onNavigateToCreateClaim = {
-                        navController.navigate(AppRoute.CreateClaim.route)
-                    },
-                    onNavigateToBookmark = {
-                        navController.navigate(AppRoute.Bookmark.route)
-                    },
-                    onNavigateToProfile = {
-                        navController.navigate(AppRoute.Profile.route)
-                    },
-                    onNavigateToManageCategory = {
-                        navController.navigate(AppRoute.ManageCategory.route)
-                    },
-                    onNavigateToManageUsers = {
-                        navController.navigate(AppRoute.ManageUsers.route)
-                    },
-                    onLogoutSuccess = {
-                        navController.navigate(AppRoute.Login.route) {
-                            popUpTo(AppRoute.Home.route) { inclusive = true }
+                        navController.navigate(AppRoute.CreateClaim.route) {
                             launchSingleTop = true
                         }
-                    }
+                    },
+                    onNavigateToBookmark = {
+                        navController.navigate(AppRoute.Bookmark.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToProfile = {
+                        navController.navigate(AppRoute.Profile.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToManageCategory = {
+                        navController.navigate(AppRoute.ManageCategory.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onNavigateToManageUsers = {
+                        navController.navigate(AppRoute.ManageUsers.route) {
+                            launchSingleTop = true
+                        }
+                    },
+                    onLogoutSuccess = ::navigateToLoginAndClearStack
                 )
             }
 
@@ -125,12 +139,8 @@ fun AppNavGraph(
                 val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 CreateClaimScreen(
                     viewModel = claimViewModel,
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    },
-                    onClaimSubmitted = {
-                        navController.popBackStack()
-                    }
+                    onNavigateBack = { navController.popBackStack() },
+                    onClaimSubmitted = { navController.popBackStack() }
                 )
             }
 
@@ -143,25 +153,24 @@ fun AppNavGraph(
             composable(AppRoute.Profile.route) {
                 ProfileScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    onLogoutSuccess = {
-                        navController.navigate(AppRoute.Login.route) {
-                            popUpTo(AppRoute.Home.route) { inclusive = true }
-                            launchSingleTop = true
-                        }
-                    }
+                    onLogoutSuccess = ::navigateToLoginAndClearStack
                 )
             }
 
             composable(AppRoute.ManageCategory.route) {
-                PlaceholderScreen(title = "Kelola Kategori (Admin)", buttonText = "Kembali") {
-                    navController.popBackStack()
-                }
+                PlaceholderScreen(
+                    title = "Kelola Kategori (Admin)",
+                    buttonText = "Kembali",
+                    onClick = { navController.popBackStack() }
+                )
             }
 
             composable(AppRoute.ManageUsers.route) {
-                PlaceholderScreen(title = "Kelola Pengguna (Admin)", buttonText = "Kembali") {
-                    navController.popBackStack()
-                }
+                PlaceholderScreen(
+                    title = "Kelola Pengguna (Admin)",
+                    buttonText = "Kembali",
+                    onClick = { navController.popBackStack() }
+                )
             }
         }
     }
