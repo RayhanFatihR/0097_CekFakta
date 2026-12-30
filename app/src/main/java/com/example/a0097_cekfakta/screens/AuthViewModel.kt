@@ -42,15 +42,23 @@ class AuthViewModel(
         _uiState.value = _uiState.value.copy(errorMessage = null, infoMessage = null)
     }
 
+    fun consumeAuthNavigation() {
+        _uiState.value = _uiState.value.copy(errorMessage = null, infoMessage = null)
+    }
+
     fun login(email: String, password: String) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, infoMessage = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                infoMessage = null
+            )
             try {
                 val response = apiService.login(LoginRequest(email = email.trim(), password = password))
                 val body = response.body()
                 val authData = body?.data
 
-                if (response.isSuccessful && authData?.accessToken != null) {
+                if (response.isSuccessful && !authData?.accessToken.isNullOrBlank()) {
                     tokenManager.saveTokens(
                         accessToken = authData.accessToken,
                         refreshToken = authData.refreshToken
@@ -61,17 +69,20 @@ class AuthViewModel(
                         isLoading = false,
                         isAuthenticated = true,
                         currentUser = authData.user,
-                        infoMessage = body.message ?: "Login berhasil"
+                        errorMessage = null,
+                        infoMessage = null
                     )
                 } else {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
+                        isAuthenticated = false,
                         errorMessage = body?.message ?: "Login gagal (${response.code()})"
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
+                    isAuthenticated = false,
                     errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
                 )
             }
@@ -80,7 +91,11 @@ class AuthViewModel(
 
     fun register(name: String, email: String, password: String) {
         viewModelScope.launch {
-            _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, infoMessage = null)
+            _uiState.value = _uiState.value.copy(
+                isLoading = true,
+                errorMessage = null,
+                infoMessage = null
+            )
             try {
                 val response = apiService.register(
                     RegisterRequest(
@@ -93,7 +108,7 @@ class AuthViewModel(
                 val authData = body?.data
 
                 if (response.isSuccessful) {
-                    if (authData?.accessToken != null) {
+                    if (!authData?.accessToken.isNullOrBlank()) {
                         tokenManager.saveTokens(
                             accessToken = authData.accessToken,
                             refreshToken = authData.refreshToken
@@ -102,7 +117,7 @@ class AuthViewModel(
                     }
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        isAuthenticated = authData?.accessToken != null,
+                        isAuthenticated = !authData?.accessToken.isNullOrBlank(),
                         currentUser = authData?.user,
                         infoMessage = body?.message ?: "Registrasi berhasil, silakan login"
                     )
@@ -136,7 +151,6 @@ class AuthViewModel(
                     refreshSession()
                 }
             } catch (_: Exception) {
-                // Biarkan UI tetap pakai state sesi lokal bila gagal sesaat
             }
         }
     }
@@ -153,7 +167,7 @@ class AuthViewModel(
             try {
                 val response = apiService.refreshToken(RefreshTokenRequest(refreshToken))
                 val authData = response.body()?.data
-                if (response.isSuccessful && authData?.accessToken != null) {
+                if (response.isSuccessful && !authData?.accessToken.isNullOrBlank()) {
                     tokenManager.saveTokens(
                         accessToken = authData.accessToken,
                         refreshToken = authData.refreshToken ?: refreshToken
