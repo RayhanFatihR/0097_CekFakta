@@ -33,8 +33,9 @@ fun LoginScreen(
 
     LaunchedEffect(uiState.isAuthenticated) {
         if (uiState.isAuthenticated) {
-            onLoginSuccess(uiState.currentUser?.role.orEmpty())
+            val role = uiState.currentUser?.role.orEmpty()
             viewModel.clearMessages()
+            onLoginSuccess(role)
         }
     }
 
@@ -100,6 +101,16 @@ fun LoginScreen(
             },
             modifier = Modifier.fillMaxWidth()
         )
+
+        uiState.infoMessage?.let { info ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = info,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         uiState.errorMessage?.let { error ->
             Spacer(modifier = Modifier.height(8.dp))
