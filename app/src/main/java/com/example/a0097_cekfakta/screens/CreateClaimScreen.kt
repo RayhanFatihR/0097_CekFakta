@@ -1,24 +1,51 @@
 package com.example.a0097_cekfakta.screens
 
 import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.rememberLauncherForActivityLauncher
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
+import com.example.a0097_cekfakta.ui.screens.ClaimViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,34 +54,50 @@ fun CreateClaimScreen(
     onClaimSubmitted: () -> Unit,
     viewModel: ClaimViewModel = viewModel()
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val uiState by viewModel.uiState.collectAsState()
 
     var title by remember { mutableStateOf("") }
     var claimText by remember { mutableStateOf("") }
     var sourceUrl by remember { mutableStateOf("") }
-    var selectedCategory by remember { mutableStateOf<CategoryOption?>(null) }
+    var selectedCategoryId by remember { mutableIntStateOf(0) }
+    var selectedCategoryName by remember { mutableStateOf("") }
     var dropdownExpanded by remember { mutableStateOf(false) }
     var screenshotUri by remember { mutableStateOf<Uri?>(null) }
+    var localError by remember { mutableStateOf<String?>(null) }
 
-    val imagePickerLauncher = rememberLauncherForActivityResult(
+    val imagePickerLauncher = rememberLauncherForActivityLauncher(
         contract = ActivityResultContracts.GetContent()
     ) { uri: Uri? ->
         if (uri != null) {
             screenshotUri = uri
+            localError = null
         }
     }
 
-    LaunchedEffect(uiState.isSubmitted) {
-        if (uiState.isSubmitted) {
+    LaunchedEffect(Unit) {
+        viewModel.loadCategories()
+    }
+
+    LaunchedEffect(uiState.categories) {
+        if (selectedCategoryId == 0 && uiState.categories.isNotEmpty()) {
+            val first = uiState.categories.first()
+            selectedCategoryId = first.id
+            selectedCategoryName = first.name
+        }
+    }
+
+    LaunchedEffect(uiState.successMessage) {
+        if (uiState.successMessage != null) {
+            viewModel.clearMessages()
             onClaimSubmitted()
-            viewModel.resetSubmitState()
         }
     }
 
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Ajukan Cek Fakta", fontWeight = FontWeight.Bold) },
+                title = { Text("Ajukan Klaim Fakta") },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
                         Icon(
@@ -78,11 +121,25 @@ fun CreateClaimScreen(
                 value = title,
                 onValueChange = {
                     title = it
-                    viewModel.clearError()
+                    localError = null
+                    viewModel.clearMessages()
                 },
-                label = { Text("Judul Klaim *") },
-                placeholder = { Text("Contoh: Klaim obat herbal menyembuhkan...") },
+                label = { Text("Judul Klaim") },
+                placeholder = { Text("Contoh: Klaim bansos cair tanggal...") },
                 singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = claimText,
+                onValueChange = {
+                    claimText = it
+                    localError = null
+                    viewModel.clearMessages()
+                },
+                label = { Text("Isi / Narasi Klaim") },
+                placeholder = { Text("Tuliskan detail klaim yang ingin diverifikasi") },
+                minLines = 4,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -91,18 +148,18 @@ fun CreateClaimScreen(
                 onExpandedChange = { dropdownExpanded = !dropdownExpanded }
             ) {
                 OutlinedTextField(
-                    value = selectedCategory?.name ?: "",
+                    value = selectedCategoryName.ifBlank { "Pilih Kategori" },
                     onValueChange = {},
                     readOnly = true,
-                    label = { Text("Kategori Berita *") },
-                    placeholder = { Text("Pilih kategori") },
+                    label = { Text("Kategori") },
                     trailingIcon = {
                         ExposedDropdownMenuDefaults.TrailingIcon(expanded = dropdownExpanded)
                     },
                     modifier = Modifier
-                        .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+                        .menuAnchor(MenuAnchorType.PrimaryNotEditable)
                         .fillMaxWidth()
                 )
+
                 ExposedDropdownMenu(
                     expanded = dropdownExpanded,
                     onDismissRequest = { dropdownExpanded = false }
@@ -111,9 +168,10 @@ fun CreateClaimScreen(
                         DropdownMenuItem(
                             text = { Text(category.name) },
                             onClick = {
-                                selectedCategory = category
+                                selectedCategoryId = category.id
+                                selectedCategoryName = category.name
                                 dropdownExpanded = false
-                                viewModel.clearError()
+                                localError = null
                             }
                         )
                     }
@@ -121,66 +179,49 @@ fun CreateClaimScreen(
             }
 
             OutlinedTextField(
-                value = claimText,
-                onValueChange = {
-                    claimText = it
-                    viewModel.clearError()
-                },
-                label = { Text("Narasi / Isi Klaim *") },
-                placeholder = { Text("Tempelkan teks berita atau pesan berantai yang ingin dicek...") },
-                minLines = 4,
-                modifier = Modifier.fillMaxWidth()
-            )
-
-            OutlinedTextField(
                 value = sourceUrl,
                 onValueChange = { sourceUrl = it },
-                label = { Text("Tautan Sumber (Opsional)") },
+                label = { Text("URL Sumber (Opsional)") },
                 placeholder = { Text("https://...") },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
 
-            OutlinedButton(
-                onClick = { imagePickerLauncher.launch("image/*") },
-                modifier = Modifier.fillMaxWidth()
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(
-                    imageVector = Icons.Default.Image,
-                    contentDescription = null,
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(if (screenshotUri == null) "Pilih Screenshot Bukti (Opsional)" else "Ganti Screenshot Bukti")
-            }
+                OutlinedButton(
+                    onClick = { imagePickerLauncher.launch("image/*") },
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(if (screenshotUri == null) "Pilih Screenshot" else "Ganti Screenshot")
+                }
 
-            screenshotUri?.let { uri ->
-                Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(
-                        modifier = Modifier.padding(12.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        AsyncImage(
-                            model = uri,
-                            contentDescription = "Preview Screenshot",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(180.dp)
-                        )
-                        Spacer(modifier = Modifier.height(6.dp))
-                        TextButton(onClick = { screenshotUri = null }) {
-                            Text("Hapus Gambar")
-                        }
+                if (screenshotUri != null) {
+                    OutlinedButton(onClick = { screenshotUri = null }) {
+                        Text("Hapus")
                     }
                 }
             }
 
-            uiState.errorMessage?.let { error ->
+            if (screenshotUri != null) {
+                AsyncImage(
+                    model = screenshotUri,
+                    contentDescription = "Preview Screenshot",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(180.dp)
+                )
+            }
+
+            val messageToShow = localError ?: uiState.errorMessage
+            if (messageToShow != null) {
                 Text(
-                    text = error,
+                    text = messageToShow,
                     color = MaterialTheme.colorScheme.error,
-                    style = MaterialTheme.typography.bodySmall
+                    style = MaterialTheme.typography.bodyMedium
                 )
             }
 
@@ -188,27 +229,33 @@ fun CreateClaimScreen(
 
             Button(
                 onClick = {
-                    viewModel.submitClaim(
-                        title = title.trim(),
-                        claimText = claimText.trim(),
-                        sourceUrl = sourceUrl.trim(),
-                        categoryId = selectedCategory?.id,
-                        screenshotUri = screenshotUri
-                    )
+                    when {
+                        title.isBlank() -> localError = "Judul klaim wajib diisi."
+                        claimText.isBlank() -> localError = "Isi klaim wajib diisi."
+                        selectedCategoryId == 0 -> localError = "Pilih kategori terlebih dahulu."
+                        else -> {
+                            localError = null
+                            viewModel.createClaim(
+                                context = context,
+                                title = title,
+                                claimText = claimText,
+                                categoryId = selectedCategoryId,
+                                sourceUrl = sourceUrl.ifBlank { null },
+                                screenshotUri = screenshotUri
+                            )
+                        }
+                    }
                 },
                 enabled = !uiState.isSubmitting,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(50.dp)
+                modifier = Modifier.fillMaxWidth()
             ) {
                 if (uiState.isSubmitting) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(22.dp),
-                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(20.dp),
                         strokeWidth = 2.dp
                     )
                 } else {
-                    Text("Kirim untuk Dicek")
+                    Text("Kirim Klaim")
                 }
             }
         }
