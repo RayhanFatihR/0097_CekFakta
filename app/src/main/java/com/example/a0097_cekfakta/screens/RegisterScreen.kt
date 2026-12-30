@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.a0097_cekfakta.ui.screens.AuthViewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun RegisterScreen(
@@ -31,10 +32,16 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
-    LaunchedEffect(uiState.isAuthenticated) {
-        if (uiState.isAuthenticated) {
-            onRegisterSuccess()
+    LaunchedEffect(uiState.infoMessage, uiState.isAuthenticated) {
+        if (uiState.infoMessage != null) {
+            delay(900)
+            val msg = uiState.infoMessage
             viewModel.clearMessages()
+            if (msg != null) {
+                onRegisterSuccess()
+            }
+        } else if (uiState.isAuthenticated) {
+            onRegisterSuccess()
         }
     }
 
@@ -105,6 +112,16 @@ fun RegisterScreen(
             },
             modifier = Modifier.fillMaxWidth()
         )
+
+        uiState.infoMessage?.let { info ->
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = info,
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
 
         uiState.errorMessage?.let { error ->
             Spacer(modifier = Modifier.height(8.dp))
