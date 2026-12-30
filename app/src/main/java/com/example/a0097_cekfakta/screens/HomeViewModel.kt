@@ -2,14 +2,11 @@ package com.example.a0097_cekfakta.screens
 
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
-import androidx.lifecycle.viewModelScope
 import com.example.a0097_cekfakta.data.local.TokenManager
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.launch
 
 data class HomeUiState(
     val userName: String = "Pengguna",
@@ -25,24 +22,24 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
     init {
-        viewModelScope.launch {
-            combine(tokenManager.userNameFlow, tokenManager.roleFlow) { name, role ->
-                Pair(name ?: "Pengguna", role ?: "USER")
-            }.collect { (name, role) ->
-                _uiState.update {
-                    it.copy(
-                        userName = name.ifBlank { "Pengguna" },
-                        role = role.ifBlank { "USER" }
-                    )
-                }
-            }
+        refreshSessionState()
+    }
+
+    fun refreshSessionState(userName: String? = null) {
+        val savedRole = tokenManager.getRole().orEmpty()
+        val hasToken = !tokenManager.getAccessToken().isNullOrBlank()
+
+        _uiState.update { current ->
+            current.copy(
+                userName = userName?.takeIf { it.isNotBlank() } ?: current.userName,
+                role = savedRole.ifBlank { "USER" },
+                isLoggedOut = !hasToken
+            )
         }
     }
 
     fun logout() {
-        viewModelScope.launch {
-            tokenManager.clearSession()
-            _uiState.update { it.copy(isLoggedOut = true) }
-        }
+        tokenManager.clearTokens()
+        _uiState.value = HomeUiState(isLoggedOut = true)
     }
 }
