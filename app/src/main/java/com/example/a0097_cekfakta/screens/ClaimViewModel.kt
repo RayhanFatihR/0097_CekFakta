@@ -1,4 +1,4 @@
-package com.example.a0097_cekfakta.ui.screens
+package com.example.a0097_cekfakta.screens
 
 import android.content.Context
 import androidx.lifecycle.ViewModel
@@ -24,6 +24,7 @@ data class ClaimUiState(
     val selectedClaim: ClaimDto? = null,
     val errorMessage: String? = null,
     val infoMessage: String? = null,
+    val successMessage: String? = null,
     val submitSuccess: Boolean = false
 )
 
@@ -44,6 +45,7 @@ class ClaimViewModel(
         _uiState.value = _uiState.value.copy(
             errorMessage = null,
             infoMessage = null,
+            successMessage = null,
             submitSuccess = false
         )
     }
@@ -156,6 +158,8 @@ class ClaimViewModel(
         categoryId: Int? = null,
         sourceUrl: String? = null,
         screenshot: String? = null,
+        screenshotUrl: String? = null,
+        context: Context? = null,
         onSuccess: (() -> Unit)? = null
     ) {
         viewModelScope.launch {
@@ -163,27 +167,31 @@ class ClaimViewModel(
                 isSubmitting = true,
                 errorMessage = null,
                 infoMessage = null,
+                successMessage = null,
                 submitSuccess = false
             )
             try {
+                val resolvedScreenshot = screenshot ?: screenshotUrl
                 val response = apiService.createClaim(
                     CreateClaimRequest(
                         title = title.trim(),
                         claimText = claimText.trim(),
                         categoryId = categoryId,
                         sourceUrl = sourceUrl?.trim()?.takeIf { it.isNotEmpty() },
-                        screenshot = screenshot
+                        screenshot = resolvedScreenshot
                     )
                 )
                 val body = response.body()
                 if (response.isSuccessful && body?.data != null) {
                     val created = body.data
+                    val msg = body.message ?: "Klaim berhasil dikirim"
                     _uiState.value = _uiState.value.copy(
                         isSubmitting = false,
                         claims = listOf(created) + _uiState.value.claims,
                         myClaims = listOf(created) + _uiState.value.myClaims,
                         selectedClaim = created,
-                        infoMessage = body.message ?: "Klaim berhasil dikirim",
+                        infoMessage = msg,
+                        successMessage = msg,
                         submitSuccess = true
                     )
                     onSuccess?.invoke()
@@ -216,7 +224,8 @@ class ClaimViewModel(
             _uiState.value = _uiState.value.copy(
                 isSubmitting = true,
                 errorMessage = null,
-                infoMessage = null
+                infoMessage = null,
+                successMessage = null
             )
             try {
                 val response = apiService.updateClaimStatus(
@@ -233,12 +242,14 @@ class ClaimViewModel(
                 val body = response.body()
                 if (response.isSuccessful && body?.data != null) {
                     val updated = body.data
+                    val msg = body.message ?: "Status klaim diperbarui"
                     _uiState.value = _uiState.value.copy(
                         isSubmitting = false,
                         claims = _uiState.value.claims.map { if (it.id == claimId) updated else it },
                         myClaims = _uiState.value.myClaims.map { if (it.id == claimId) updated else it },
                         selectedClaim = if (_uiState.value.selectedClaim?.id == claimId) updated else _uiState.value.selectedClaim,
-                        infoMessage = body.message ?: "Status klaim diperbarui",
+                        infoMessage = msg,
+                        successMessage = msg,
                         submitSuccess = true
                     )
                     onSuccess?.invoke()
