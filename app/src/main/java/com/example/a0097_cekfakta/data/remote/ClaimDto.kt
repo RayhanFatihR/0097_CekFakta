@@ -74,6 +74,11 @@ data class ClaimDto(
     val updatedAt: String? = null
 )
 
+data class CreateCategoryRequest(
+    val name: String,
+    val description: String? = null
+)
+
 data class CreateClaimRequest(
     val title: String,
     @SerializedName(value = "claimText", alternate = ["claim_text", "content"])

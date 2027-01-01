@@ -23,10 +23,13 @@ import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.a0097_cekfakta.data.local.TokenManager
 import com.example.a0097_cekfakta.screens.BookmarkScreen
 import com.example.a0097_cekfakta.screens.CreateClaimScreen
 import com.example.a0097_cekfakta.screens.HomeScreen
 import com.example.a0097_cekfakta.screens.LoginScreen
+import com.example.a0097_cekfakta.screens.ManageCategoryScreen
+import com.example.a0097_cekfakta.screens.ManageUsersScreen
 import com.example.a0097_cekfakta.screens.ProfileScreen
 import com.example.a0097_cekfakta.screens.RegisterScreen
 import com.example.a0097_cekfakta.ui.screens.AuthViewModel
@@ -59,7 +62,7 @@ fun AppNavGraph(
 
     fun navigateToLoginAndClearStack() {
         navController.navigate(AppRoute.Login.route) {
-            popUpTo(0) { inclusive = true }
+            popUpTo(AppRoute.Home.route) { inclusive = true }
             launchSingleTop = true
         }
     }
@@ -160,19 +163,35 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.ManageCategory.route) {
-                PlaceholderScreen(
-                    title = "Kelola Kategori (Admin)",
-                    buttonText = "Kembali",
-                    onClick = { navController.popBackStack() }
-                )
+                val tokenManager = remember(appContext) { TokenManager(appContext) }
+                val isAdmin = tokenManager.getRole()?.equals("ADMIN", ignoreCase = true) == true
+                if (isAdmin) {
+                    ManageCategoryScreen(
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                } else {
+                    PlaceholderScreen(
+                        title = "Akses Ditolak: Hanya Akun Admin",
+                        buttonText = "Kembali ke Beranda",
+                        onClick = { navController.popBackStack() }
+                    )
+                }
             }
 
             composable(AppRoute.ManageUsers.route) {
-                PlaceholderScreen(
-                    title = "Kelola Pengguna (Admin)",
-                    buttonText = "Kembali",
-                    onClick = { navController.popBackStack() }
-                )
+                val tokenManager = remember(appContext) { TokenManager(appContext) }
+                val isAdmin = tokenManager.getRole()?.equals("ADMIN", ignoreCase = true) == true
+                if (isAdmin) {
+                    ManageUsersScreen(
+                        onNavigateBack = { navController.popBackStack() }
+                    )
+                } else {
+                    PlaceholderScreen(
+                        title = "Akses Ditolak: Hanya Akun Admin",
+                        buttonText = "Kembali ke Beranda",
+                        onClick = { navController.popBackStack() }
+                    )
+                }
             }
         }
     }

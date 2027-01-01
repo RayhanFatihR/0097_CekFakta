@@ -29,6 +29,9 @@ interface ApiService {
     @GET("api/categories")
     suspend fun getCategories(): Response<CategoriesResponseDto>
 
+    @POST("api/categories")
+    suspend fun createCategory(@Body request: CreateCategoryRequest): Response<CategoryResponseDto>
+
     @GET("api/claims")
     suspend fun getClaims(
         @Query("status") status: String? = null,
