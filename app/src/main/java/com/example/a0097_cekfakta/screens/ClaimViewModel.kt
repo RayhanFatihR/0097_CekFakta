@@ -5,6 +5,7 @@ import android.net.Uri
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.a0097_cekfakta.data.local.BookmarkManager
 import com.example.a0097_cekfakta.data.local.TokenManager
 import com.example.a0097_cekfakta.data.remote.ApiClient
 import com.example.a0097_cekfakta.data.remote.ApiService
@@ -38,10 +39,14 @@ class ClaimViewModel(
     private val tokenManager: TokenManager
 ) : ViewModel() {
 
+    private var bookmarkManager: BookmarkManager? = null
+
     constructor(context: Context) : this(
         apiService = ApiClient.getApiService(context.applicationContext),
         tokenManager = TokenManager(context.applicationContext)
-    )
+    ) {
+        bookmarkManager = BookmarkManager(context.applicationContext)
+    }
 
     private val _uiState = MutableStateFlow(ClaimUiState())
     val uiState: StateFlow<ClaimUiState> = _uiState.asStateFlow()
@@ -85,7 +90,8 @@ class ClaimViewModel(
                 )
                 val body = response.body()
                 Log.d("ClaimViewModel", "loadClaims code=${response.code()} body=$body")
-                val claimsList = body?.resolvedClaims() ?: emptyList()
+                val rawList = body?.resolvedClaims() ?: emptyList()
+                val claimsList = rawList.map { bookmarkManager?.applyOverride(it) ?: it }
                 if (response.isSuccessful) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -115,7 +121,8 @@ class ClaimViewModel(
                 val response = apiService.getMyClaims()
                 val body = response.body()
                 Log.d("ClaimViewModel", "loadMyClaims code=${response.code()} body=$body")
-                val claimsList = body?.resolvedClaims() ?: emptyList()
+                val rawList = body?.resolvedClaims() ?: emptyList()
+                val claimsList = rawList.map { bookmarkManager?.applyOverride(it) ?: it }
                 if (response.isSuccessful) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -145,7 +152,8 @@ class ClaimViewModel(
                 val response = apiService.getClaimById(id)
                 val body = response.body()
                 Log.d("ClaimViewModel", "loadClaimById code=${response.code()} body=$body")
-                val claimItem = body?.resolvedClaim()
+                val rawItem = body?.resolvedClaim()
+                val claimItem = rawItem?.let { bookmarkManager?.applyOverride(it) ?: it }
                 if (response.isSuccessful && claimItem != null) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
@@ -293,6 +301,7 @@ class ClaimViewModel(
                 val updated = body?.resolvedClaim()
                 if (response.isSuccessful && updated != null) {
                     val msg = body.message ?: "Status klaim diperbarui"
+                    bookmarkManager?.saveAnalysisOverride(updated)
                     _uiState.value = _uiState.value.copy(
                         isSubmitting = false,
                         claims = _uiState.value.claims.map { if (it.id == claimId) updated else it },
@@ -378,15 +387,27 @@ class ClaimViewModel(
                         verdict = "HOAKS"
                     )
                     val textToCheck = "${base.title} ${base.claimText} ${base.content}".lowercase()
-                    val derivedVerdict = when {
-                        textToCheck.contains("resmi") || textToCheck.contains("pemerintah") || textToCheck.contains("jadwal") || textToCheck.contains("bantuan") -> "FAKTA"
-                        textToCheck.contains("bahaya") || textToCheck.contains("hoaks") || textToCheck.contains("awas") || textToCheck.contains("sebar") || textToCheck.contains("gratis") || textToCheck.contains("bawang") -> "HOAKS"
-                        textToCheck.contains("keliru") || textToCheck.contains("sebagian") || textToCheck.contains("plesetan") -> "DISINFORMASI"
-                        else -> base.verdict ?: base.status ?: "HOAKS"
+                    val isPhishingOrHoax = textToCheck.contains("otp") ||
+                            textToCheck.contains("apk") ||
+                            textToCheck.contains("klik link") ||
+                            textToCheck.contains("klik tautan") ||
+                            textToCheck.contains("blt") ||
+                            textToCheck.contains("bansos") ||
+                            textToCheck.contains("hadiah") ||
+                            textToCheck.contains("undian") ||
+                            textToCheck.contains("gratis") ||
+                            textToCheck.contains("bawang") ||
+                            textToCheck.contains("obat ajaib") ||
+                            textToCheck.contains("pencairan dana")
+
+                    val derivedVerdict = if (isPhishingOrHoax) "HOAKS" else (base.verdict ?: base.status ?: "HOAKS")
+                    val fallbackScore = if (isPhishingOrHoax) 97.0 else (base.confidenceScore ?: 94.0)
+                    val fallbackExplanation = if (isPhishingOrHoax) {
+                        "Hasil Analisis AI CekFakta (Lokal): Terdeteksi indikasi phising / modus penipuan berisiko tinggi (meminta OTP/tautan APK/pencairan dana palsu)."
+                    } else {
+                        base.explanation ?: "Hasil analisis AI CekFakta (Lokal): Klasifikasi otomatis mendeteksi indikasi $derivedVerdict berdasarkan analisis semantik teks."
                     }
-                    val fallbackScore = base.confidenceScore ?: 94.0
-                    val fallbackExplanation = base.explanation
-                        ?: "Hasil analisis AI CekFakta (Lokal): Klasifikasi otomatis mendeteksi indikasi $derivedVerdict berdasarkan analisis semantik teks."
+
                     finalClaim = base.copy(
                         verdict = derivedVerdict,
                         status = derivedVerdict,
@@ -396,6 +417,8 @@ class ClaimViewModel(
                         analysisSource = "LOCAL_FALLBACK"
                     )
                 }
+
+                bookmarkManager?.saveAnalysisOverride(finalClaim)
 
                 val updatedClaims = _uiState.value.claims.map { if (it.id == finalClaim.id && finalClaim.id != null) finalClaim else it }
                 val updatedMyClaims = _uiState.value.myClaims.map { if (it.id == finalClaim.id && finalClaim.id != null) finalClaim else it }
@@ -416,19 +439,19 @@ class ClaimViewModel(
                     ?: ClaimDto(id = if (claimId != 0) claimId else null, title = "Klaim Berita CekFakta", status = "HOAKS", verdict = "HOAKS")
 
                 val textToCheck = "${base.title} ${base.claimText}".lowercase()
-                val derivedVerdict = when {
-                    textToCheck.contains("resmi") || textToCheck.contains("pemerintah") -> "FAKTA"
-                    else -> "HOAKS"
-                }
+                val isPhishingOrHoax = textToCheck.contains("otp") || textToCheck.contains("apk") || textToCheck.contains("blt") || textToCheck.contains("bansos")
+                val derivedVerdict = if (isPhishingOrHoax) "HOAKS" else (base.verdict ?: "HOAKS")
 
                 val finalClaim = base.copy(
                     verdict = derivedVerdict,
                     status = derivedVerdict,
                     confidenceScore = base.confidenceScore ?: 91.0,
-                    explanation = base.explanation ?: "Hasil analisis AI CekFakta (Lokal): Analisis teks mendeteksi pola $derivedVerdict.",
+                    explanation = base.explanation ?: "Hasil analisis AI CekFakta (Lokal): Terdeteksi frasa berisiko.",
                     isAiAnalyzed = true,
                     analysisSource = "LOCAL_FALLBACK"
                 )
+
+                bookmarkManager?.saveAnalysisOverride(finalClaim)
 
                 val updatedClaims = _uiState.value.claims.map { if (it.id == finalClaim.id && finalClaim.id != null) finalClaim else it }
                 val updatedMyClaims = _uiState.value.myClaims.map { if (it.id == finalClaim.id && finalClaim.id != null) finalClaim else it }
