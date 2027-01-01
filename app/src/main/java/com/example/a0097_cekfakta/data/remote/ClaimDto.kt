@@ -93,7 +93,7 @@ data class ClaimDto(
     fun resolvedAnalysisSourceLabel(): String {
         return when (analysisSource?.uppercase()) {
             "SERVER_AI" -> "Verified Server / AI Backend"
-            "LOCAL_FALLBACK" -> "Hasil Analisis AI (Lokal / Fallback)"
+            "LOCAL_FALLBACK" -> "Hasil Analisis AI (Lokal - Belum Verifikasi Admin)"
             else -> if (isAiAnalyzed == true) "Verified Server / AI" else "Belum Dianalisis AI"
         }
     }
