@@ -4,7 +4,7 @@
 
 - Mahasiswa: Rayhan Fatih Ramadhani (NIM 0097)
 - Repositori Mobile (Android): 0097_CekFakta
-- Backend API: `https://0097-cek-fakta-pws.vercel.app/`
+- Backend API: 0097_API_CekFakta
 
 ## 1. Ringkasan Fitur
 
