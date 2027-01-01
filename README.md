@@ -1,0 +1,82 @@
+# 0097_CekFakta (Aplikasi Android)
+
+0097_CekFakta adalah aplikasi Android klien API untuk pelaporan klaim berita, moderasi berbasis peran (RBAC), penyimpanan bookmark edukasi secara persisten, dan penyediaan fitur analisis serta edukasi cek fakta berbasis AI (dengan mekanisme *fallback* lokal). Dibuat dengan Kotlin dan Jetpack Compose memakai arsitektur MVVM, serta terhubung ke backend REST API di Vercel.
+
+- Mahasiswa: Rayhan Fatih Ramadhani (NIM 0097)
+- Repositori Mobile (Android): 0097_CekFakta
+- Backend API: `https://0097-cek-fakta-pws.vercel.app/`
+
+## 1. Ringkasan Fitur
+
+| No | Fitur | Yang dapat dilakukan |
+| --- | --- | --- |
+| 1 | Autentikasi & Sesi | Masuk, mengelola token, menangani respons `401` dengan *auto-refresh*, serta persistensi sesi saat *cold start* dan *logout* |
+| 2 | Pelaporan & Daftar Klaim | Melihat daftar klaim, kategori, detail klaim, dan mengajukan klaim baru beserta *screenshot* via *multipart upload* |
+| 3 | Moderasi Berbasis Peran (RBAC) | Membatasi rute/aksi admin (`ADMIN` vs `USER`) dan memperbarui status/verdict klaim (`PATCH /api/claims/{id}/status`) |
+| 4 | Detail & Edukasi AI | Menampilkan *badge verdict*, skor validasi AI, *red flags*, langkah cek mandiri, rujukan terverifikasi, validasi URL eksternal, dan pemicu `POST /api/claims/{id}/analyze` |
+| 5 | Bookmark Edukasi Offline | Menyimpan *snapshot* klaim beserta hasil analisis AI dan rujukan secara persisten di perangkat tanpa terhapus saat *update*/*analyze* |
+| 6 | Jejak Error & Fallback | Mencatat `Log.d`/`Log.e` terstruktur, menjaga *verdict* asli server, dan memakai *fallback* lokal jika respons AI server belum tersedia/gagal |
+
+## Teknologi
+
+| Kebutuhan | Library / Stack |
+| --- | --- |
+| Antarmuka | Jetpack Compose, Material 3 |
+| Navigasi | Navigation Compose (`AppNavGraph.kt`) |
+| State | MVVM, ViewModel |
+| Koneksi API | OkHttp (Interceptor `401` & Auto-Refresh), Retrofit/Converter |
+| Penyimpanan lokal | `SharedPreferences` (`BookmarkManager`) & Token Manager |
+| AI & Backend | Proxy Gemini melalui backend Vercel (`0097-cek-fakta-pws.vercel.app`) + *fallback* lokal |
+
+## 2. Status Pengembangan
+
+Legenda: ✅ Selesai | 🚧 Sedang dikerjakan | ⬜ Belum dimulai
+
+| Modul / Komponen | Status | Catatan |
+| --- | --- | --- |
+| Navigasi & rute | ✅ | `AppNavGraph.kt`, termasuk `AppRoute.DetailClaim` dengan argumen `claimId` |
+| Koneksi API & token | ✅ | Interceptor `401`, *auto-refresh*, dan *cold start* sesi |
+| Pelaporan klaim (`Multipart`) | ✅ | `POST /api/claims`, `GET /api/claims`, `GET /api/categories` |
+| RBAC & moderasi admin | ✅ | Guard `USER` vs `ADMIN` dan `PATCH /api/claims/{id}/status` |
+| Detail klaim & validasi URL | ✅ | `ClaimDetailScreen.kt` dengan validasi `http(s)` dan `Snackbar` untuk URL kosong/tidak valid |
+| Analisis & edukasi AI | 🚧 | Trigger `POST /api/claims/{id}/analyze` siap; saat endpoint server belum mengembalikan respons *live* penuh, aktif `[Hasil Analisis AI (Lokal / Fallback)]` |
+| Bookmark edukasi offline | ✅ | `BookmarkManager.kt` dengan `saveBookmark` (anti-overwrite) dan sinkronisasi *snapshot* |
+| Logging & ketahanan error | ✅ | `Log.d`/`Log.e` pada `AuthViewModel`, `ClaimViewModel`, `ClaimDetailScreen`, `ManageCategoryScreen`, dan `ManageUsersScreen` |
+
+## 3. Progress Mingguan
+
+Ringkasan tahapan pengembangan berdasarkan progres sesi dan *build* terakhir:
+
+- **Tahap 1–2 (Fondasi Sesi & Transport)**: Setup autentikasi, `AuthInterceptor`, penanganan `401` & *auto-refresh*, *multipart* `createClaim`, serta persistensi sesi (*cold start*).
+- **Tahap 3–4 (RBAC, Kategori & Vertical Slice)**: Implementasi guard `ADMIN`, manajemen kategori, `BookmarkScreen` persisten, dan *vertical slice* `ClaimDetailScreen` (verdict, *red flags*, langkah cek mandiri, rujukan).
+- **Tahap 5 & Final Bug-Fix Pass (1 Januari 2027)**:
+  - Penambahan `POST /api/claims/{id}/analyze`, *badge* asal data (`SERVER_AI` vs `LOCAL_FALLBACK`), dan logging `Log.d`/`Log.e`.
+  - Perbaikan `claimId` fallback, state `isAnalyzing`, perlindungan *verdict* server saat *fallback*, dan `saveBookmark` agar tidak menghapus *bookmark* saat *update*/*analyze*.
+  - Validasi URL eksternal pada **Buka Rujukan Lengkap** serta sinkronisasi `selectedClaim`, `claims`, `myClaims`, dan *snapshot* `BookmarkManager`.
+
+## 4. Cara Menjalankan
+
+### Prasyarat
+- Android Studio dengan Android SDK & JDK yang sesuai konfigurasi proyek.
+- Emulator atau HP Android (diuji pada perangkat fisik/emulator dengan `app:assembleDebug`).
+- Koneksi internet ke backend `https://0097-cek-fakta-pws.vercel.app/`.
+
+### Menjalankan Aplikasi
+1. Buka folder proyek `0097_CekFakta` di Android Studio dan tunggu Gradle Sync selesai.
+2. Sambungkan HP/emulator dengan USB debugging aktif (atau jalankan emulator).
+3. Jalankan *build* / *Run* (`app:assembleDebug` atau `./gradlew clean app:assembleDebug`).
+4. Masuk menggunakan akun terdaftar, uji alur klaim, **Detail & Edukasi CekFakta**, serta **Bookmark Edukasi**.
+
+## 5. Struktur Repositori
+
+0097_CekFakta/
+├── app/src/main/java/com/example/a0097_cekfakta/
+│   ├── data/local/      # BookmarkManager.kt, penyimpanan lokal & token
+│   ├── network/         # ApiService.kt, ApiClient.kt, AuthInterceptor
+│   ├── model/ / dto/    # ClaimDto.kt, ReferenceItemDto, response DTO
+│   ├── navigation/      # AppNavGraph.kt
+│   ├── ui/screens/      # HomeScreen.kt, ClaimDetailScreen.kt, BookmarkScreen.kt, layar admin
+│   ├── viewmodel/       # AuthViewModel.kt, ClaimViewModel.kt
+│   └── MainActivity.kt
+├── app/src/main/res/
+└── gradle/libs.versions.toml
