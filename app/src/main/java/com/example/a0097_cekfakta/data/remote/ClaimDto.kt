@@ -2,6 +2,36 @@ package com.example.a0097_cekfakta.data.remote
 
 import com.google.gson.annotations.SerializedName
 
+data class UserResponseDto(
+    val success: Boolean? = null,
+    val message: String? = null,
+    val data: UserDto? = null
+)
+
+data class CategoriesResponseDto(
+    val success: Boolean? = null,
+    val message: String? = null,
+    val data: List<CategoryDto>? = null
+)
+
+data class CategoryResponseDto(
+    val success: Boolean? = null,
+    val message: String? = null,
+    val data: CategoryDto? = null
+)
+
+data class ClaimsResponseDto(
+    val success: Boolean? = null,
+    val message: String? = null,
+    val data: List<ClaimDto>? = null
+)
+
+data class ClaimResponseDto(
+    val success: Boolean? = null,
+    val message: String? = null,
+    val data: ClaimDto? = null
+)
+
 data class CategoryDto(
     val id: Int = 0,
     val name: String = "",

@@ -1,6 +1,7 @@
 package com.example.a0097_cekfakta.screens
 
 import android.content.Context
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.a0097_cekfakta.data.local.TokenManager
@@ -8,12 +9,15 @@ import com.example.a0097_cekfakta.data.remote.ApiClient
 import com.example.a0097_cekfakta.data.remote.ApiService
 import com.example.a0097_cekfakta.data.remote.CategoryDto
 import com.example.a0097_cekfakta.data.remote.ClaimDto
-import com.example.a0097_cekfakta.data.remote.CreateClaimRequest
 import com.example.a0097_cekfakta.data.remote.UpdateClaimStatusRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
+import okhttp3.MultipartBody
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
 
 data class ClaimUiState(
     val isLoading: Boolean = false,
@@ -171,15 +175,37 @@ class ClaimViewModel(
                 submitSuccess = false
             )
             try {
-                val resolvedScreenshot = screenshot ?: screenshotUrl
+                val titleBody = title.trim().toRequestBody("text/plain".toMediaTypeOrNull())
+                val textBody = claimText.trim().toRequestBody("text/plain".toMediaTypeOrNull())
+                val catIdBody = categoryId?.toString()?.toRequestBody("text/plain".toMediaTypeOrNull())
+                val sourceUrlBody = sourceUrl?.trim()?.takeIf { it.isNotEmpty() }?.toRequestBody("text/plain".toMediaTypeOrNull())
+
+                val resolvedScreenshotUri = screenshot ?: screenshotUrl
+                var screenshotPart: MultipartBody.Part? = null
+
+                if (!resolvedScreenshotUri.isNullOrBlank() && context != null) {
+                    try {
+                        val uri = Uri.parse(resolvedScreenshotUri)
+                        val contentResolver = context.contentResolver
+                        val mimeType = contentResolver.getType(uri) ?: "image/*"
+                        val inputStream = contentResolver.openInputStream(uri)
+                        if (inputStream != null) {
+                            val bytes = inputStream.readBytes()
+                            inputStream.close()
+                            val requestBody = bytes.toRequestBody(mimeType.toMediaTypeOrNull())
+                            val fileName = "screenshot_${System.currentTimeMillis()}.jpg"
+                            screenshotPart = MultipartBody.Part.createFormData("screenshot", fileName, requestBody)
+                        }
+                    } catch (_: Exception) {
+                    }
+                }
+
                 val response = apiService.createClaim(
-                    CreateClaimRequest(
-                        title = title.trim(),
-                        claimText = claimText.trim(),
-                        categoryId = categoryId,
-                        sourceUrl = sourceUrl?.trim()?.takeIf { it.isNotEmpty() },
-                        screenshot = resolvedScreenshot
-                    )
+                    title = titleBody,
+                    claimText = textBody,
+                    categoryId = catIdBody,
+                    sourceUrl = sourceUrlBody,
+                    screenshot = screenshotPart
                 )
                 val body = response.body()
                 if (response.isSuccessful && body?.data != null) {

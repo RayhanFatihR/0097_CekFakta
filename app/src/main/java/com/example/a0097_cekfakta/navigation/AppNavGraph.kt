@@ -30,7 +30,7 @@ import com.example.a0097_cekfakta.screens.LoginScreen
 import com.example.a0097_cekfakta.screens.ProfileScreen
 import com.example.a0097_cekfakta.screens.RegisterScreen
 import com.example.a0097_cekfakta.ui.screens.AuthViewModel
-import com.example.a0097_cekfakta.ui.screens.ClaimViewModel
+import com.example.a0097_cekfakta.screens.ClaimViewModel
 
 @Composable
 fun AppNavGraph(
