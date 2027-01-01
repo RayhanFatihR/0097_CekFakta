@@ -326,13 +326,20 @@ class ClaimViewModel(
     ) {
         Log.d("ClaimViewModel", "analyzeClaim entered: claimId=$claimId, targetClaimId=${targetClaim?.id}")
         viewModelScope.launch {
+            val initialClaim = targetClaim
+                ?: _uiState.value.selectedClaim
+                ?: _uiState.value.claims.find { it.id == claimId }
+                ?: _uiState.value.myClaims.find { it.id == claimId }
+
             _uiState.value = _uiState.value.copy(
                 isAnalyzing = true,
+                selectedClaim = initialClaim ?: _uiState.value.selectedClaim,
                 errorMessage = null,
                 infoMessage = null
             )
+
             try {
-                val current = targetClaim
+                val current = initialClaim
                     ?: _uiState.value.selectedClaim
                     ?: _uiState.value.claims.find { it.id == claimId }
                     ?: _uiState.value.myClaims.find { it.id == claimId }
