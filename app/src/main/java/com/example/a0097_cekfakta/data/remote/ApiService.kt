@@ -60,4 +60,7 @@ interface ApiService {
         @Path("id") id: Int,
         @Body request: UpdateClaimStatusRequest
     ): Response<ClaimResponseDto>
+
+    @POST("api/claims/{id}/analyze")
+    suspend fun analyzeClaim(@Path("id") id: Int): Response<ClaimResponseDto>
 }

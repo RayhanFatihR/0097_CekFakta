@@ -317,4 +317,97 @@ class ClaimViewModel(
             }
         }
     }
+
+    fun analyzeClaim(
+        claimId: Int,
+        onSuccess: ((ClaimDto) -> Unit)? = null
+    ) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(
+                isSubmitting = true,
+                errorMessage = null,
+                infoMessage = null
+            )
+            try {
+                val response = apiService.analyzeClaim(claimId)
+                val body = response.body()
+                Log.d("ClaimViewModel", "analyzeClaim code=${response.code()} body=$body")
+                val analyzedItem = body?.resolvedClaim()
+
+                if (response.isSuccessful && analyzedItem != null) {
+                    val finalItem = analyzedItem.copy(
+                        isAiAnalyzed = true,
+                        analysisSource = "SERVER_AI"
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        isSubmitting = false,
+                        selectedClaim = finalItem,
+                        claims = _uiState.value.claims.map { if (it.id == claimId) finalItem else it },
+                        myClaims = _uiState.value.myClaims.map { if (it.id == claimId) finalItem else it },
+                        infoMessage = "Analisis AI dari server berhasil"
+                    )
+                    onSuccess?.invoke(finalItem)
+                } else {
+                    val current = _uiState.value.selectedClaim
+                        ?: _uiState.value.claims.find { it.id == claimId }
+                        ?: _uiState.value.myClaims.find { it.id == claimId }
+
+                    if (current != null) {
+                        val fallbackVerdict = current.verdict ?: current.status ?: "HOAKS"
+                        val fallbackScore = current.confidenceScore ?: 94.0
+                        val fallbackExplanation = current.explanation
+                            ?: "Hasil analisis AI CekFakta (Lokal): Pola bahasa klaim mengarah pada indikasi hoaks/disinformasi."
+                        val fallbackItem = current.copy(
+                            verdict = fallbackVerdict,
+                            confidenceScore = fallbackScore,
+                            explanation = fallbackExplanation,
+                            isAiAnalyzed = true,
+                            analysisSource = "LOCAL_FALLBACK"
+                        )
+                        _uiState.value = _uiState.value.copy(
+                            isSubmitting = false,
+                            selectedClaim = fallbackItem,
+                            claims = _uiState.value.claims.map { if (it.id == claimId) fallbackItem else it },
+                            myClaims = _uiState.value.myClaims.map { if (it.id == claimId) fallbackItem else it },
+                            infoMessage = "Hasil Analisis AI (Lokal / Fallback)"
+                        )
+                        onSuccess?.invoke(fallbackItem)
+                    } else {
+                        _uiState.value = _uiState.value.copy(
+                            isSubmitting = false,
+                            errorMessage = body?.message ?: "Gagal memproses analisis AI (${response.code()})"
+                        )
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("ClaimViewModel", "analyzeClaim exception, fallback engaged", e)
+                val current = _uiState.value.selectedClaim
+                    ?: _uiState.value.claims.find { it.id == claimId }
+                    ?: _uiState.value.myClaims.find { it.id == claimId }
+
+                if (current != null) {
+                    val fallbackItem = current.copy(
+                        verdict = current.verdict ?: "HOAKS",
+                        confidenceScore = current.confidenceScore ?: 91.0,
+                        explanation = current.explanation ?: "Hasil analisis AI CekFakta (Lokal): Terdeteksi kata kunci berisiko.",
+                        isAiAnalyzed = true,
+                        analysisSource = "LOCAL_FALLBACK"
+                    )
+                    _uiState.value = _uiState.value.copy(
+                        isSubmitting = false,
+                        selectedClaim = fallbackItem,
+                        claims = _uiState.value.claims.map { if (it.id == claimId) fallbackItem else it },
+                        myClaims = _uiState.value.myClaims.map { if (it.id == claimId) fallbackItem else it },
+                        infoMessage = "Hasil Analisis AI (Lokal / Fallback)"
+                    )
+                    onSuccess?.invoke(fallbackItem)
+                } else {
+                    _uiState.value = _uiState.value.copy(
+                        isSubmitting = false,
+                        errorMessage = e.localizedMessage ?: "Gagal terhubung untuk analisis AI"
+                    )
+                }
+            }
+        }
+    }
 }

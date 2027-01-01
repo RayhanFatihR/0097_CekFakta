@@ -84,8 +84,19 @@ data class ClaimDto(
     @SerializedName(value = "createdAt", alternate = ["created_at"])
     val createdAt: String? = null,
     @SerializedName(value = "updatedAt", alternate = ["updated_at"])
-    val updatedAt: String? = null
+    val updatedAt: String? = null,
+    @SerializedName(value = "isAiAnalyzed", alternate = ["is_ai_analyzed", "analyzed"])
+    val isAiAnalyzed: Boolean? = null,
+    @SerializedName(value = "analysisSource", alternate = ["analysis_source", "source_origin"])
+    val analysisSource: String? = null
 ) {
+    fun resolvedAnalysisSourceLabel(): String {
+        return when (analysisSource?.uppercase()) {
+            "SERVER_AI" -> "Verified Server / AI Backend"
+            "LOCAL_FALLBACK" -> "Hasil Analisis AI (Lokal / Fallback)"
+            else -> if (isAiAnalyzed == true) "Verified Server / AI" else "Belum Dianalisis AI"
+        }
+    }
     fun resolvedReferenceItems(): List<ReferenceItemDto> {
         if (!referenceItems.isNullOrEmpty()) return referenceItems
         val list = mutableListOf<ReferenceItemDto>()

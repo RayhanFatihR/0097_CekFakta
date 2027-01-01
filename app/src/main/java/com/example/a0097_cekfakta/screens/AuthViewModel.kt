@@ -1,6 +1,7 @@
 package com.example.a0097_cekfakta.ui.screens
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.a0097_cekfakta.data.local.TokenManager
@@ -58,6 +59,7 @@ class AuthViewModel(
                     LoginRequest(email = email.trim(), password = password)
                 )
                 val body = response.body()
+                Log.d("AuthViewModel", "login code=${response.code()} body=$body")
                 val accessToken = body?.resolvedAccessToken()
                 val refreshToken = body?.resolvedRefreshToken()
                 val user = body?.resolvedUser()
@@ -91,6 +93,7 @@ class AuthViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Log.e("AuthViewModel", "login exception", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     isAuthenticated = false,
@@ -116,6 +119,7 @@ class AuthViewModel(
                     )
                 )
                 val body = response.body()
+                Log.d("AuthViewModel", "register code=${response.code()} body=$body")
                 val accessToken = body?.resolvedAccessToken()
                 val refreshToken = body?.resolvedRefreshToken()
                 val user = body?.resolvedUser()
@@ -142,6 +146,7 @@ class AuthViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Log.e("AuthViewModel", "register exception", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
@@ -155,6 +160,7 @@ class AuthViewModel(
             try {
                 val response = apiService.getMe()
                 val body = response.body()
+                Log.d("AuthViewModel", "fetchCurrentUser code=${response.code()} body=$body")
                 if (response.isSuccessful && body?.data != null) {
                     tokenManager.saveRole(body.data.role)
                     _uiState.value = _uiState.value.copy(
@@ -164,7 +170,8 @@ class AuthViewModel(
                 } else if (response.code() == 401) {
                     refreshSession()
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("AuthViewModel", "fetchCurrentUser exception", e)
             }
         }
     }
@@ -181,6 +188,7 @@ class AuthViewModel(
             try {
                 val response = apiService.refreshToken(RefreshTokenRequest(refreshToken))
                 val body = response.body()
+                Log.d("AuthViewModel", "refreshSession code=${response.code()} body=$body")
                 val accessToken = body?.resolvedAccessToken()
                 val newRefreshToken = body?.resolvedRefreshToken() ?: refreshToken
                 val user = body?.resolvedUser() ?: _uiState.value.currentUser
@@ -200,7 +208,8 @@ class AuthViewModel(
                     logout()
                     onResult?.invoke(false)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("AuthViewModel", "refreshSession exception", e)
                 onResult?.invoke(false)
             }
         }
