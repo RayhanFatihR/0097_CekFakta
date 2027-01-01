@@ -105,7 +105,9 @@ fun AppNavGraph(
             }
 
             composable(AppRoute.Home.route) {
+                val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
                 HomeScreen(
+                    claimViewModel = claimViewModel,
                     onNavigateToCreateClaim = {
                         navController.navigate(AppRoute.CreateClaim.route) {
                             launchSingleTop = true

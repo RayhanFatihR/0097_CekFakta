@@ -2,6 +2,7 @@ package com.example.a0097_cekfakta.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Bookmark
@@ -14,9 +15,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.a0097_cekfakta.data.remote.ClaimDto
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -27,10 +30,17 @@ fun HomeScreen(
     onNavigateToManageCategory: () -> Unit,
     onNavigateToManageUsers: () -> Unit,
     onLogoutSuccess: () -> Unit,
-    viewModel: HomeViewModel = viewModel()
+    viewModel: HomeViewModel = viewModel(),
+    claimViewModel: ClaimViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val claimUiState by claimViewModel.uiState.collectAsStateWithLifecycle()
     val isAdmin = uiState.role.equals("ADMIN", ignoreCase = true)
+
+    LaunchedEffect(Unit) {
+        claimViewModel.loadClaims()
+        claimViewModel.loadMyClaims()
+    }
 
     LaunchedEffect(uiState.isLoggedOut) {
         if (uiState.isLoggedOut) {
@@ -79,6 +89,8 @@ fun HomeScreen(
             }
         }
     ) { innerPadding ->
+        val displayClaims = if (claimUiState.claims.isNotEmpty()) claimUiState.claims else claimUiState.myClaims
+
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
@@ -173,10 +185,98 @@ fun HomeScreen(
 
             item {
                 Spacer(modifier = Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Daftar Klaim (${displayClaims.size})",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    if (claimUiState.isLoading) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    }
+                }
+            }
+
+            if (displayClaims.isEmpty()) {
+                item {
+                    Text(
+                        text = if (claimUiState.isLoading) {
+                            "Memuat daftar klaim..."
+                        } else {
+                            "Belum ada klaim berita yang tersimpan atau dikirim."
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                items(displayClaims, key = { it.id ?: it.hashCode() }) { claim ->
+                    ClaimItemCard(claim = claim)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ClaimItemCard(claim: ClaimDto) {
+    Card(
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                val statusText = claim.verdict ?: claim.status ?: "BELUM_TERVERIFIKASI"
+                val chipColor = when (statusText.uppercase()) {
+                    "FAKTA" -> MaterialTheme.colorScheme.primary
+                    "HOAKS" -> MaterialTheme.colorScheme.error
+                    "DISINFORMASI" -> MaterialTheme.colorScheme.tertiary
+                    else -> MaterialTheme.colorScheme.outline
+                }
+                AssistChip(
+                    onClick = {},
+                    label = { Text(statusText, fontWeight = FontWeight.Bold) },
+                    colors = AssistChipDefaults.assistChipColors(labelColor = chipColor)
+                )
+                claim.category?.name?.let { cat ->
+                    Text(
+                        text = cat,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
+
+            Text(
+                text = claim.title ?: "Tanpa Judul",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+
+            val textContent = claim.claimText ?: claim.content ?: claim.description
+            if (!textContent.isNullOrBlank()) {
+                Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = "Daftar klaim & status verifikasi (FAKTA, HOAKS, DISINFORMASI, BELUM_TERVERIFIKASI) akan tampil di sini setelah terhubung ke API.",
+                    text = textContent,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
         }

@@ -2,6 +2,7 @@ package com.example.a0097_cekfakta.screens
 
 import android.content.Context
 import android.net.Uri
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.a0097_cekfakta.data.local.TokenManager
@@ -16,7 +17,6 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
-import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 
 data class ClaimUiState(
@@ -59,10 +59,12 @@ class ClaimViewModel(
             try {
                 val response = apiService.getCategories()
                 val body = response.body()
+                Log.d("ClaimViewModel", "loadCategories code=${response.code()} body=$body")
                 if (response.isSuccessful && body?.data != null) {
                     _uiState.value = _uiState.value.copy(categories = body.data)
                 }
-            } catch (_: Exception) {
+            } catch (e: Exception) {
+                Log.e("ClaimViewModel", "loadCategories error", e)
             }
         }
     }
@@ -81,10 +83,12 @@ class ClaimViewModel(
                     query = query?.trim()?.takeIf { it.isNotEmpty() }
                 )
                 val body = response.body()
-                if (response.isSuccessful && body?.data != null) {
+                Log.d("ClaimViewModel", "loadClaims code=${response.code()} body=$body")
+                val claimsList = body?.resolvedClaims() ?: emptyList()
+                if (response.isSuccessful) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        claims = body.data,
+                        claims = claimsList,
                         errorMessage = null
                     )
                 } else {
@@ -94,6 +98,7 @@ class ClaimViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Log.e("ClaimViewModel", "loadClaims error", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
@@ -108,10 +113,12 @@ class ClaimViewModel(
             try {
                 val response = apiService.getMyClaims()
                 val body = response.body()
-                if (response.isSuccessful && body?.data != null) {
+                Log.d("ClaimViewModel", "loadMyClaims code=${response.code()} body=$body")
+                val claimsList = body?.resolvedClaims() ?: emptyList()
+                if (response.isSuccessful) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        myClaims = body.data,
+                        myClaims = claimsList,
                         errorMessage = null
                     )
                 } else {
@@ -121,6 +128,7 @@ class ClaimViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Log.e("ClaimViewModel", "loadMyClaims error", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
@@ -135,10 +143,12 @@ class ClaimViewModel(
             try {
                 val response = apiService.getClaimById(id)
                 val body = response.body()
-                if (response.isSuccessful && body?.data != null) {
+                Log.d("ClaimViewModel", "loadClaimById code=${response.code()} body=$body")
+                val claimItem = body?.resolvedClaim()
+                if (response.isSuccessful && claimItem != null) {
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
-                        selectedClaim = body.data,
+                        selectedClaim = claimItem,
                         errorMessage = null
                     )
                 } else {
@@ -148,6 +158,7 @@ class ClaimViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Log.e("ClaimViewModel", "loadClaimById error", e)
                 _uiState.value = _uiState.value.copy(
                     isLoading = false,
                     errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
@@ -196,7 +207,8 @@ class ClaimViewModel(
                             val fileName = "screenshot_${System.currentTimeMillis()}.jpg"
                             screenshotPart = MultipartBody.Part.createFormData("screenshot", fileName, requestBody)
                         }
-                    } catch (_: Exception) {
+                    } catch (e: Exception) {
+                        Log.e("ClaimViewModel", "Failed to prepare screenshot part", e)
                     }
                 }
 
@@ -208,18 +220,27 @@ class ClaimViewModel(
                     screenshot = screenshotPart
                 )
                 val body = response.body()
-                if (response.isSuccessful && body?.data != null) {
-                    val created = body.data
-                    val msg = body.message ?: "Klaim berhasil dikirim"
+                Log.d("ClaimViewModel", "createClaim code=${response.code()} body=$body")
+
+                val created = body?.resolvedClaim()
+                if (response.isSuccessful) {
+                    val msg = body?.message ?: "Klaim berhasil dikirim"
+                    val currentClaims = _uiState.value.claims
+                    val currentMyClaims = _uiState.value.myClaims
+                    val updatedClaims = if (created != null) listOf(created) + currentClaims.filterNot { it.id == created.id } else currentClaims
+                    val updatedMyClaims = if (created != null) listOf(created) + currentMyClaims.filterNot { it.id == created.id } else currentMyClaims
+
                     _uiState.value = _uiState.value.copy(
                         isSubmitting = false,
-                        claims = listOf(created) + _uiState.value.claims,
-                        myClaims = listOf(created) + _uiState.value.myClaims,
-                        selectedClaim = created,
+                        claims = updatedClaims,
+                        myClaims = updatedMyClaims,
+                        selectedClaim = created ?: _uiState.value.selectedClaim,
                         infoMessage = msg,
                         successMessage = msg,
                         submitSuccess = true
                     )
+                    loadClaims()
+                    loadMyClaims()
                     onSuccess?.invoke()
                 } else {
                     _uiState.value = _uiState.value.copy(
@@ -228,6 +249,7 @@ class ClaimViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Log.e("ClaimViewModel", "createClaim error", e)
                 _uiState.value = _uiState.value.copy(
                     isSubmitting = false,
                     errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
@@ -266,8 +288,9 @@ class ClaimViewModel(
                     )
                 )
                 val body = response.body()
-                if (response.isSuccessful && body?.data != null) {
-                    val updated = body.data
+                Log.d("ClaimViewModel", "updateClaimStatus code=${response.code()} body=$body")
+                val updated = body?.resolvedClaim()
+                if (response.isSuccessful && updated != null) {
                     val msg = body.message ?: "Status klaim diperbarui"
                     _uiState.value = _uiState.value.copy(
                         isSubmitting = false,
@@ -286,6 +309,7 @@ class ClaimViewModel(
                     )
                 }
             } catch (e: Exception) {
+                Log.e("ClaimViewModel", "updateClaimStatus error", e)
                 _uiState.value = _uiState.value.copy(
                     isSubmitting = false,
                     errorMessage = e.localizedMessage ?: "Gagal terhubung ke server"
