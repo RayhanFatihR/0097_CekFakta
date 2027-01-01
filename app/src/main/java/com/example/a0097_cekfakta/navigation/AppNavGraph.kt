@@ -20,11 +20,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.a0097_cekfakta.data.local.TokenManager
 import com.example.a0097_cekfakta.screens.BookmarkScreen
+import com.example.a0097_cekfakta.screens.ClaimDetailScreen
 import com.example.a0097_cekfakta.screens.CreateClaimScreen
 import com.example.a0097_cekfakta.screens.HomeScreen
 import com.example.a0097_cekfakta.screens.LoginScreen
@@ -116,6 +119,11 @@ fun AppNavGraph(
                             launchSingleTop = true
                         }
                     },
+                    onNavigateToDetailClaim = { claimId ->
+                        navController.navigate(AppRoute.DetailClaim.createRoute(claimId)) {
+                            launchSingleTop = true
+                        }
+                    },
                     onNavigateToBookmark = {
                         navController.navigate(AppRoute.Bookmark.route) {
                             launchSingleTop = true
@@ -149,9 +157,27 @@ fun AppNavGraph(
                 )
             }
 
+            composable(
+                route = AppRoute.DetailClaim.route,
+                arguments = listOf(navArgument("claimId") { type = NavType.IntType })
+            ) { backStackEntry ->
+                val claimId = backStackEntry.arguments?.getInt("claimId") ?: 0
+                val claimViewModel: ClaimViewModel = viewModel(factory = claimFactory)
+                ClaimDetailScreen(
+                    claimId = claimId,
+                    viewModel = claimViewModel,
+                    onNavigateBack = { navController.popBackStack() }
+                )
+            }
+
             composable(AppRoute.Bookmark.route) {
                 BookmarkScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToDetailClaim = { claimId ->
+                        navController.navigate(AppRoute.DetailClaim.createRoute(claimId)) {
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 

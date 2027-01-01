@@ -45,6 +45,13 @@ data class CategoryDto(
     val description: String? = null
 )
 
+data class ReferenceItemDto(
+    val title: String? = null,
+    val domain: String? = null,
+    val url: String? = null,
+    val snippet: String? = null
+)
+
 data class ClaimDto(
     val id: Int? = null,
     val title: String? = null,
@@ -61,6 +68,12 @@ data class ClaimDto(
     val confidenceScore: Double? = null,
     val explanation: String? = null,
     val references: List<String>? = null,
+    @SerializedName(value = "referenceItems", alternate = ["reference_items", "sources"])
+    val referenceItems: List<ReferenceItemDto>? = null,
+    @SerializedName(value = "redFlags", alternate = ["red_flags", "warnings"])
+    val redFlags: List<String>? = null,
+    @SerializedName(value = "verificationSteps", alternate = ["verification_steps", "steps"])
+    val verificationSteps: List<String>? = null,
     val notes: String? = null,
     @SerializedName(value = "categoryId", alternate = ["category_id"])
     val categoryId: Int? = null,
@@ -72,7 +85,55 @@ data class ClaimDto(
     val createdAt: String? = null,
     @SerializedName(value = "updatedAt", alternate = ["updated_at"])
     val updatedAt: String? = null
-)
+) {
+    fun resolvedReferenceItems(): List<ReferenceItemDto> {
+        if (!referenceItems.isNullOrEmpty()) return referenceItems
+        val list = mutableListOf<ReferenceItemDto>()
+        sourceUrl?.takeIf { it.isNotBlank() }?.let { urlStr ->
+            val host = runCatching { java.net.URI(urlStr).host }.getOrNull() ?: "sumber-klaim.org"
+            list.add(ReferenceItemDto(title = "URL Sumber Pengajuan", domain = host, url = urlStr, snippet = "Tautan sumber informasi yang diajukan untuk verifikasi."))
+        }
+        references?.forEachIndexed { idx, refStr ->
+            if (refStr.isNotBlank()) {
+                val host = runCatching { java.net.URI(refStr).host }.getOrNull() ?: "rujukan-fakta.id"
+                list.add(ReferenceItemDto(title = "Sumber Referensi CekFakta #${idx + 1}", domain = host, url = refStr, snippet = "Rujukan verifikasi independen & literasi publik."))
+            }
+        }
+        if (list.isEmpty()) {
+            list.add(ReferenceItemDto(title = "Katalog Verifikasi CekFakta", domain = "cekfakta.com", url = "https://cekfakta.com", snippet = "Pusat rujukan verifikasi fakta & deteksi hoaks independen."))
+        }
+        return list
+    }
+
+    fun resolvedRedFlags(): List<String> {
+        if (!redFlags.isNullOrEmpty()) return redFlags
+        val currentVerdict = (verdict ?: status ?: "BELUM_TERVERIFIKASI").uppercase()
+        return when (currentVerdict) {
+            "HOAKS", "DISINFORMASI" -> listOf(
+                "Judul atau pesan berantai menggunakan bahasa provokatif dan sensasional.",
+                "Meminta penerima untuk menyebarkan pesan secara masif (viralkan).",
+                "Mencantumkan klaim tautan/pendaftaran palsu yang tidak berasal dari domain resmi."
+            )
+            "FAKTA" -> listOf(
+                "Harap tetap teliti memeriksa domain resmi penerbit berita.",
+                "Pastikan informasi bersumber dari pernyataan resmi atau dokumen terverifikasi."
+            )
+            else -> listOf(
+                "Informasi masih dalam tahap analisis dan belum tervalidasi secara menyeluruh.",
+                "Waspadai pesan yang meminta data sensitif atau transaksi keuangan."
+            )
+        }
+    }
+
+    fun resolvedVerificationSteps(): List<String> {
+        if (!verificationSteps.isNullOrEmpty()) return verificationSteps
+        return listOf(
+            "Periksa apakah berita ditayangkan oleh media pers nasional yang terverifikasi Dewan Pers.",
+            "Gunakan fitur pencarian gambar terbalik (Reverse Image Search) untuk mengecek keaslian screenshot.",
+            "Bandingkan dengan klarifikasi resmi di situs cekfakta.com atau turnbackhoax.id."
+        )
+    }
+}
 
 data class CreateCategoryRequest(
     val name: String,

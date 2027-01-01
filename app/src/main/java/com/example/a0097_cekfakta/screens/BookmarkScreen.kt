@@ -21,7 +21,8 @@ import kotlinx.coroutines.delay
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun BookmarkScreen(
-    onNavigateBack: () -> Unit
+    onNavigateBack: () -> Unit,
+    onNavigateToDetailClaim: (Int) -> Unit = {}
 ) {
     val context = LocalContext.current
     val bookmarkManager = remember { BookmarkManager(context) }
@@ -115,7 +116,10 @@ fun BookmarkScreen(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(bookmarks, key = { it.id ?: it.hashCode() }) { item ->
-                            Card(modifier = Modifier.fillMaxWidth()) {
+                            Card(
+                                onClick = { item.id?.let(onNavigateToDetailClaim) },
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
@@ -131,7 +135,7 @@ fun BookmarkScreen(
                                             else -> MaterialTheme.colorScheme.outline
                                         }
                                         AssistChip(
-                                            onClick = {},
+                                            onClick = { item.id?.let(onNavigateToDetailClaim) },
                                             label = { Text(statusText, fontWeight = FontWeight.Bold) },
                                             colors = AssistChipDefaults.assistChipColors(labelColor = chipColor)
                                         )

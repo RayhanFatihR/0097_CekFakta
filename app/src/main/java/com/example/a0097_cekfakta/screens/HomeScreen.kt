@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
 import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.filled.BookmarkBorder
 import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Group
@@ -14,17 +15,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.a0097_cekfakta.data.local.BookmarkManager
 import com.example.a0097_cekfakta.data.remote.ClaimDto
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     onNavigateToCreateClaim: () -> Unit,
+    onNavigateToDetailClaim: (Int) -> Unit,
     onNavigateToBookmark: () -> Unit,
     onNavigateToProfile: () -> Unit,
     onNavigateToManageCategory: () -> Unit,
@@ -33,6 +37,9 @@ fun HomeScreen(
     viewModel: HomeViewModel = viewModel(),
     claimViewModel: ClaimViewModel = viewModel()
 ) {
+    val context = LocalContext.current
+    val bookmarkManager = remember { BookmarkManager(context) }
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val claimUiState by claimViewModel.uiState.collectAsStateWithLifecycle()
     val isAdmin = uiState.role.equals("ADMIN", ignoreCase = true)
@@ -215,7 +222,11 @@ fun HomeScreen(
                 }
             } else {
                 items(displayClaims, key = { it.id ?: it.hashCode() }) { claim ->
-                    ClaimItemCard(claim = claim)
+                    ClaimItemCard(
+                        claim = claim,
+                        onItemClick = { claim.id?.let(onNavigateToDetailClaim) },
+                        bookmarkManager = bookmarkManager
+                    )
                 }
             }
         }
@@ -223,8 +234,15 @@ fun HomeScreen(
 }
 
 @Composable
-private fun ClaimItemCard(claim: ClaimDto) {
+private fun ClaimItemCard(
+    claim: ClaimDto,
+    onItemClick: () -> Unit,
+    bookmarkManager: BookmarkManager
+) {
+    var isBookmarked by remember(claim.id) { mutableStateOf(bookmarkManager.isBookmarked(claim.id)) }
+
     Card(
+        onClick = onItemClick,
         modifier = Modifier.fillMaxWidth()
     ) {
         Column(
@@ -244,16 +262,31 @@ private fun ClaimItemCard(claim: ClaimDto) {
                     "DISINFORMASI" -> MaterialTheme.colorScheme.tertiary
                     else -> MaterialTheme.colorScheme.outline
                 }
-                AssistChip(
-                    onClick = {},
-                    label = { Text(statusText, fontWeight = FontWeight.Bold) },
-                    colors = AssistChipDefaults.assistChipColors(labelColor = chipColor)
-                )
-                claim.category?.name?.let { cat ->
-                    Text(
-                        text = cat,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AssistChip(
+                        onClick = onItemClick,
+                        label = { Text(statusText, fontWeight = FontWeight.Bold) },
+                        colors = AssistChipDefaults.assistChipColors(labelColor = chipColor)
+                    )
+                    claim.category?.name?.let { cat ->
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = cat,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                IconButton(
+                    onClick = {
+                        isBookmarked = bookmarkManager.toggleBookmark(claim)
+                    }
+                ) {
+                    Icon(
+                        imageVector = if (isBookmarked) Icons.Default.Bookmark else Icons.Default.BookmarkBorder,
+                        contentDescription = "Bookmark",
+                        tint = if (isBookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
