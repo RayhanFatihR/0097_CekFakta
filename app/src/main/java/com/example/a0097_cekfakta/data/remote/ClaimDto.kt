@@ -42,7 +42,7 @@ data class CategoryDto(
 data class ClaimDto(
     val id: Int? = null,
     val title: String? = null,
-    @SerializedName(value = "claimText", alternate = ["claim_text", "content"])
+    @SerializedName(value = "claimText", alternate = ["claim_text"])
     val claimText: String? = null,
     val content: String? = null,
     val description: String? = null,
