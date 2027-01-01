@@ -24,20 +24,18 @@ data class ClaimsResponseDto(
     val success: Boolean? = null,
     val message: String? = null,
     @SerializedName(value = "data", alternate = ["claims", "items"])
-    val data: List<ClaimDto>? = null,
-    val claims: List<ClaimDto>? = null
+    val data: List<ClaimDto>? = null
 ) {
-    fun resolvedClaims(): List<ClaimDto> = data ?: claims ?: emptyList()
+    fun resolvedClaims(): List<ClaimDto> = data ?: emptyList()
 }
 
 data class ClaimResponseDto(
     val success: Boolean? = null,
     val message: String? = null,
     @SerializedName(value = "data", alternate = ["claim", "item"])
-    val data: ClaimDto? = null,
-    val claim: ClaimDto? = null
+    val data: ClaimDto? = null
 ) {
-    fun resolvedClaim(): ClaimDto? = data ?: claim
+    fun resolvedClaim(): ClaimDto? = data
 }
 
 data class CategoryDto(
