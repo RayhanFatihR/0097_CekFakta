@@ -424,12 +424,21 @@ class ClaimViewModel(
                     }
 
                     val hasSource = !base.sourceUrl.isNullOrBlank() && (base.sourceUrl.startsWith("http://") || base.sourceUrl.startsWith("https://"))
-                    val sourceContext = if (hasSource) " (Disertai tautan sumber rujukan eksternal)" else " (Tanpa tautan sumber rujukan valid)"
+                    val sourceStatus = if (hasSource) "disertai tautan sumber rujukan (${base.sourceUrl})" else "tanpa tautan sumber rujukan yang valid"
+
+                    val triggerDesc = when {
+                        textToCheck.contains("otp") -> "permintaan kode OTP"
+                        textToCheck.contains("apk") -> "file aplikasi .APK"
+                        textToCheck.contains("blt") || textToCheck.contains("bansos") -> "klaim bantuan sosial/BLT"
+                        textToCheck.contains("hadiah") || textToCheck.contains("undian") -> "klaim undian berhadiah"
+                        textToCheck.contains("bmkg") || textToCheck.contains("pemerintah") || textToCheck.contains("kementerian") -> "penyebutan rujukan instansi resmi"
+                        else -> "analisis pola semantik teks"
+                    }
 
                     val fallbackExplanation = when (derivedVerdict) {
-                        "FAKTA" -> "Hasil Analisis AI CekFakta (Lokal - Belum Verifikasi Admin): Berdasarkan analisis semantik, klaim merujuk pada informasi institusi/kanal resmi.$sourceContext"
-                        "HOAKS" -> "Hasil Analisis AI CekFakta (Lokal - Belum Verifikasi Admin): Terdeteksi indikasi phising / modus penipuan berisiko tinggi (meminta OTP/tautan APK/pencairan dana palsu).$sourceContext"
-                        else -> "Hasil Analisis AI CekFakta (Lokal - Belum Verifikasi Admin): Klasifikasi otomatis mendeteksi indikasi $derivedVerdict.$sourceContext"
+                        "FAKTA" -> "Hasil Analisis AI CekFakta (Lokal - Belum Verifikasi Admin): Berdasarkan analisis semantik dengan pemicu spesifik ($triggerDesc) dan $sourceStatus, klaim teridentifikasi selaras dengan informasi resmi. Catatan: Analisis ini merupakan rekomendasi AI lokal dan belum diverifikasi admin."
+                        "HOAKS" -> "Hasil Analisis AI CekFakta (Lokal - Belum Verifikasi Admin): Terdeteksi pemicu spesifik berisiko tinggi ($triggerDesc) dengan $sourceStatus. Catatan: Analisis ini merupakan rekomendasi AI lokal dan belum diverifikasi admin."
+                        else -> "Hasil Analisis AI CekFakta (Lokal - Belum Verifikasi Admin): Berdasarkan pemicu ($triggerDesc) dan $sourceStatus, informasi memerlukan investigasi lanjutan. Catatan: Analisis ini merupakan rekomendasi AI lokal dan belum diverifikasi admin."
                     }
 
                     finalClaim = base.copy(

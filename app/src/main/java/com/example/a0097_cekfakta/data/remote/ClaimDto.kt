@@ -120,17 +120,27 @@ data class ClaimDto(
         if (!redFlags.isNullOrEmpty()) return redFlags
         val currentVerdict = (verdict ?: status ?: "BELUM_TERVERIFIKASI").uppercase()
         val hasSource = !sourceUrl.isNullOrBlank() && (sourceUrl.startsWith("http://") || sourceUrl.startsWith("https://"))
+        val text = "${title} ${claimText} ${content}".lowercase()
 
         return when (currentVerdict) {
             "HOAKS", "DISINFORMASI" -> {
-                val list = mutableListOf(
-                    "Judul atau narasi menggunakan gaya bahasa provokatif, mendesak, atau sensasional.",
-                    "Berpotensi memancing kepanikan publik atau menyebarkan hoaks berantai."
-                )
+                val list = mutableListOf<String>()
+                if (text.contains("otp") || text.contains("pindai")) {
+                    list.add("Permintaan kode OTP / PIN berisiko tinggi terhadap pengambilalihan akun, pencurian data pribadi, hingga pembobolan saldo rekening.")
+                }
+                if (text.contains("apk") || text.contains("unduh") || text.contains("file")) {
+                    list.add("Instansiasi file berformat .APK dari sumber tidak resmi berisiko menyusupkan malware atau spyware pencuri data.")
+                }
+                if (text.contains("blt") || text.contains("bansos") || text.contains("bantuan") || text.contains("hadiah") || text.contains("undian")) {
+                    list.add("Iming-iming bantuan dana / hadiah gratis sering kali merupakan modus phising untuk mencuri kredensial akun.")
+                }
+                if (list.isEmpty()) {
+                    list.add("Judul atau narasi menggunakan gaya bahasa provokatif dan mendesak yang memancing kepanikan publik.")
+                }
                 if (!hasSource) {
-                    list.add("Pengajuan tidak menyertakan tautan sumber referensi atau URL pendukung yang valid.")
+                    list.add("Pengajuan tidak menyertakan tautan rujukan sumber eksternal yang valid dan dapat diuji.")
                 } else {
-                    list.add("Tautan sumber pendukung yang dilampirkan tidak berasal dari kanal institusi kredibel.")
+                    list.add("Tautan sumber pendukung yang dilampirkan tidak berasal dari domain resmi institusi terkait.")
                 }
                 list
             }
@@ -139,31 +149,26 @@ data class ClaimDto(
                     "Informasi konsisten dengan pola pemberitaan dan pernyataan resmi instansi berwenang."
                 )
                 if (hasSource) {
-                    list.add("Tautan sumber pengajuan terverifikasi aktif dan dapat diakses.")
+                    list.add("Meskipun menyertakan tautan sumber, tetap pastikan keaslian domain (bukan domain tiruan/plesetan) dan periksa tanggal rilisnya agar tidak usang.")
                 } else {
-                    list.add("Meskipun terverifikasi fakta, disarankan tetap melampirkan tautan rujukan resmi untuk transparansi.")
+                    list.add("Meskipun terverifikasi fakta, disarankan tetap melampirkan tautan rujukan resmi untuk transparansi publik.")
                 }
                 list
             }
             else -> listOf(
                 "Klaim bersifat umum atau belum memiliki rujukan silang yang memadai.",
-                if (!hasSource) "Tidak ada tautan sumber pendukung yang dilampirkan." else "Tautan sumber memerlukan peninjauan mendalam."
+                if (!hasSource) "Tidak ada tautan sumber pendukung yang dilampirkan untuk verifikasi awal." else "Tautan sumber memerlukan peninjauan mendalam."
             )
         }
     }
 
     fun resolvedVerificationSteps(): List<String> {
         if (!verificationSteps.isNullOrEmpty()) return verificationSteps
-        val hasSource = !sourceUrl.isNullOrBlank() && (sourceUrl.startsWith("http://") || sourceUrl.startsWith("https://"))
-        val list = mutableListOf<String>()
-        if (hasSource) {
-            list.add("Buka tautan sumber yang terlampir dan periksa kredibilitas domain serta tanggal terbitnya.")
-        } else {
-            list.add("Lakukan pencarian mandiri di mesin pencari untuk menemukan rilis resmi dari instansi terkait.")
-        }
-        list.add("Cek database klarifikasi hoaks nasional di turnbackhoax.id atau cekfakta.com.")
-        list.add("Hindari meneruskan pesan berantai sebelum kebenarannya dipastikan oleh lembaga berwenang.")
-        return list
+        return listOf(
+            "1. Periksa kredibilitas domain tautan (pastikan menggunakan domain resmi instansi pemerintah .go.id atau media arus utama yang terverifikasi Dewan Pers).",
+            "2. Lakukan pengecekan silang di database pemeriksa fakta independen seperti cekfakta.com atau turnbackhoax.id.",
+            "3. Jangan pernah membagikan kode OTP, password, data pribadi, atau menginstal file .APK dari pesan tidak dikenal."
+        )
     }
 }
 
